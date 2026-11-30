@@ -108,12 +108,16 @@ const fmt=d=>d?new Date(d).toLocaleString('en-GB',{day:'2-digit',month:'short',h
 let pin='',S=null,tab=null,selM=null,R=null,best=true,rtab='students',q='',sortK='score',sortD=-1;
 try{pin=localStorage.getItem('gr-pin')||'';tab=localStorage.getItem('gr-tab')}catch(e){}
 const toast=t=>{const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)};
-async function api(body){
+let RC=new Map(),queue=Promise.resolve();
+const saveS=()=>{try{localStorage.setItem('gr-state',JSON.stringify(S))}catch(e){}};
+// Changes show at once; saving runs in the background, one after another.
+function bg(p,msg){queue=queue.then(()=>api(p,true)).then(()=>{if(msg)toast(msg)}).catch(e=>{if(e.message!=='auth'){toast('Could not save. Reloading…');boot()}});saveS()}
+async function api(body,keep){
  const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({pin},body))});
  const j=await r.json();
- if(!j.ok&&j.auth){try{localStorage.removeItem('gr-pin')}catch(e){}login(j.error);throw new Error('auth')}
+ if(!j.ok&&j.auth){try{localStorage.removeItem('gr-pin');localStorage.removeItem('gr-state')}catch(e){}S=null;login(j.error);throw new Error('auth')}
  if(!j.ok){toast(j.error||'Something went wrong.');throw new Error(j.error)}
- if(j.classes)S=j;return j;
+ if(j.classes&&!keep){S=j;saveS()}return j;
 }
 function login(m){
  $('#ctabs').innerHTML='';$('#refresh').hidden=$('#out').hidden=true;
@@ -123,13 +127,14 @@ function login(m){
  $('#pin').focus();
 }
 async function boot(){
- $('#app').innerHTML='<p class="empty">Loading…</p>';
- try{await api({a:'t_state'})}catch(e){if(e.message!=='auth')$('#app').innerHTML='<div class="card empty">Could not reach the app. Check the internet, then press Refresh.</div>';$('#refresh').hidden=false;return}
+ let cached=null;try{cached=JSON.parse(localStorage.getItem('gr-state')||'null')}catch(e){}
+ if(cached&&cached.classes&&!S){S=cached;$('#refresh').hidden=$('#out').hidden=false;fixTab();draw()}
+ else if(!S)$('#app').innerHTML='<p class="empty">Loading…</p>';
+ try{await queue;await api({a:'t_state'})}catch(e){if(e.message!=='auth')$('#app').innerHTML='<div class="card empty">Could not reach the app. Check the internet, then press Refresh.</div>';$('#refresh').hidden=false;return}
  $('#refresh').hidden=$('#out').hidden=false;
- const names=S.classes.map(c=>c.cls);
- if(!tab||(tab!=='materials'&&tab!=='addclass'&&!names.includes(tab)))tab=names[0]||'addclass';
- draw();
+ fixTab();draw();
 }
+function fixTab(){const names=S.classes.map(c=>c.cls);if(!tab||(tab!=='materials'&&tab!=='addclass'&&!names.includes(tab)))tab=names[0]||'addclass'}
 const classes=()=>S.classes.slice().sort((a,b)=>(+a.grade||99)-(+b.grade||99)||String(a.cls).localeCompare(b.cls,undefined,{numeric:true}));
 function drawTabs(){
  $('#ctabs').innerHTML=classes().map(c=>`<button class="ctab" role="tab" data-tab="${esc(c.cls)}" aria-selected="${tab===c.cls}">${esc(c.cls)}<small>${c.grade?'Grade '+esc(c.grade):'&nbsp;'}</small></button>`).join('')+`<button class="ctab" role="tab" data-tab="materials" aria-selected="${tab==='materials'}">Materials<small>${S.materials.length} reviews</small></button><button class="ctab add" role="tab" data-tab="addclass" aria-selected="${tab==='addclass'}">+ Class<small>add new</small></button>`;
@@ -150,11 +155,12 @@ function classTab(){
  $('#app').innerHTML=`<div class="grid2"><section class="card"><h2>Class ${esc(c.cls)} link</h2><div class="link"><input readonly id="lnk" value="${esc(link)}" aria-label="Class link"><button class="btn go" id="copy">Copy</button></div><p class="note">Send this link only to class ${esc(c.cls)}. Students see only the reviews you give ${esc(c.cls)}.</p><div class="hrow" style="margin-top:12px"><button class="btn sm warn" id="newkey">Make a new link</button><button class="btn sm warn" id="delcls">Delete class</button></div><p class="note">A new link stops the old one working. Scores are kept.</p></section>
  <section class="card"><h2>Reviews for ${esc(c.cls)}</h2>${as.length?as.map(a=>{const m=mat(a.id);if(!m)return '';return `<div class="mrow ${selM===a.id?'sel':''}"><div class="t"><b>${esc(m.title)}</b><small>${m.subject?esc(m.subject)+' · ':''}${m.grade?'Grade '+esc(m.grade)+' · ':''}${esc(m.n)} questions · ${esc(m.marks)} marks</small></div><span class="code" title="Students type this code to open the review">Code ${esc(m.code||'----')}</span><span class="state ${a.open?'o':'c'}">${a.open?'Open':'Closed'}</span><button class="btn sm" data-res="${esc(a.id)}">Results</button><button class="btn sm" data-open="${esc(a.id)}" data-v="${a.open?0:1}">${a.open?'Close':'Open'}</button><button class="btn sm warn" data-un="${esc(a.id)}">Remove</button></div>`}).join(''):'<p class="note">No reviews yet. Give this class a review below.</p>'}
  <div class="hrow" style="margin-top:14px">${avail.length?`<select id="addm" aria-label="Choose a review" style="flex:1 1 240px">${avail.map(m=>`<option value="${esc(m.id)}">${esc(m.title)}${m.grade?' (Grade '+esc(m.grade)+')':''}</option>`).join('')}</select><button class="btn go" id="assign">Give to ${esc(c.cls)}</button>`:`<span class="note">All your reviews are already here. Upload more in the Materials tab.</span>`}</div><p class="note">Students need the class link <b>and</b> the 4-digit code to open a review. Closed reviews are hidden. Scores stay here.</p></section></div>
- <section class="card" id="res">${selM?'<p class="empty">Loading results…</p>':'<p class="empty">Press <b>Results</b> on a review to see this class\'s scores.</p>'}</section>`;
+ <section class="card" id="res">${selM?'<p class="empty">Loading results… (first time can take a few seconds)</p>':'<p class="empty">Press <b>Results</b> on a review to see this class\'s scores.</p>'}</section>`;
  if(selM&&as.some(a=>a.id===selM))loadResults(c.cls,selM);else if(selM){selM=null;$('#res').innerHTML='<p class="empty">Press <b>Results</b> on a review to see this class\'s scores.</p>'}
 }
 async function loadResults(cls,id){
- try{const j=await api({a:'t_results',cls,id});R={cls,id,m:j.material,rows:j.rows.map(r=>Object.assign(r,{time:r.time?new Date(r.time):null,name:String(r.name||'').trim()}))};drawRes()}catch(e){}
+ const k=cls+'|'+id;if(RC.has(k)){R=RC.get(k);drawRes()}
+ try{const j=await api({a:'t_results',cls,id});const n={cls,id,m:j.material,rows:j.rows.map(r=>Object.assign(r,{time:r.time?new Date(r.time):null,name:String(r.name||'').trim()}))};RC.set(k,n);if(selM===id&&tab===cls){R=n;drawRes()}}catch(e){}
 }
 const key=s=>s.name.toLowerCase().replace(/\s+/g,' ');
 function view(){
@@ -237,27 +243,28 @@ function addClass(){
  $('#app').innerHTML=`<form class="card" id="cf" style="max-width:560px"><h2>Add a class</h2><label style="display:block;font-weight:800;margin:8px 0 6px" for="cn">Class name</label><input id="cn" maxlength="15" placeholder="e.g. 4G1" style="width:100%"><label style="display:block;font-weight:800;margin:14px 0 6px" for="cg">Grade</label><select id="cg" style="width:100%">${Array.from({length:12},(_,i)=>`<option value="${i+1}">Grade ${i+1}</option>`).join('')}</select><p class="err" id="ce"></p><button class="btn go" style="width:100%">Add class</button><p class="note">Each class gets its own secret link. You find it in the class tab.</p></form>`;
  $('#cn').addEventListener('input',e=>{const m=e.target.value.match(/^\d+/);if(m&&+m[0]<=12)$('#cg').value=+m[0]});
  $('#cf').addEventListener('submit',async e=>{e.preventDefault();const cls=$('#cn').value.trim().toUpperCase();if(!cls){$('#ce').textContent='Write a class name.';return}
-  try{await api({a:'t_addClass',cls,grade:$('#cg').value});tab=cls;selM=null;draw();toast('Class '+cls+' added')}catch(err){$('#ce').textContent=err.message}});
+  const b=e.target.querySelector('.btn.go');b.disabled=true;b.textContent='Adding…';
+  try{await queue;await api({a:'t_addClass',cls,grade:$('#cg').value});tab=cls;selM=null;draw();toast('Class '+cls+' added')}catch(err){$('#ce').textContent=err.message;b.disabled=false;b.textContent='Add class'}});
  $('#cn').focus();
 }
 const armed=new Map();
 function sure(btn,label){const k=btn.id||btn.dataset.un||btn.dataset.delm||('c'+btn.dataset.code);if(armed.get(k)&&Date.now()-armed.get(k)<4000){armed.delete(k);return true}armed.set(k,Date.now());const o=btn.textContent;btn.textContent=label||'Tap again to confirm';btn.classList.add('armed');setTimeout(()=>{if(btn.isConnected){btn.textContent=o;btn.classList.remove('armed')}},4000);return false}
-async function run(p,msg){try{await api(p);if(msg)toast(msg);draw()}catch(e){}}
+async function run(p,msg,btn){if(btn){btn.disabled=true;btn.textContent='Saving…'}try{await queue;await api(p);if(msg)toast(msg);draw()}catch(e){if(btn&&btn.isConnected){btn.disabled=false}}}
 document.addEventListener('click',async e=>{
  const t=e.target.closest('button,th,tr.click');if(!t||t.closest('.detail')||t.closest('#lf')||t.closest('#cf'))return;
  if(t.dataset.tab){tab=t.dataset.tab;selM=null;R=null;q='';return draw()}
- if(t.id==='refresh'){return boot()}
- if(t.id==='out'){try{localStorage.removeItem('gr-pin')}catch(e){}pin='';return login()}
+ if(t.id==='refresh'){RC.clear();t.textContent='Refreshing…';await boot();t.textContent='Refresh';if(selM)draw();return}
+ if(t.id==='out'){try{localStorage.removeItem('gr-pin');localStorage.removeItem('gr-state')}catch(e){}pin='';S=null;RC.clear();return login()}
  if(t.id==='copy'){const i=$('#lnk');try{await navigator.clipboard.writeText(i.value);toast('Link copied')}catch(err){i.select();toast('Press Ctrl+C to copy')}return}
- if(t.id==='newkey'){if(sure(t,'Tap again: old link stops'))run({a:'t_newKey',cls:tab},'New link made');return}
+ if(t.id==='newkey'){if(sure(t,'Tap again: old link stops'))run({a:'t_newKey',cls:tab},'New link made',t);return}
  if(t.id==='delcls'){if(sure(t,'Tap again to delete '+tab)){await run({a:'t_delClass',cls:tab},'Class deleted');tab=null;boot()}return}
- if(t.id==='assign'){const id=$('#addm').value;selM=null;return run({a:'t_assign',cls:tab,id,on:true},'Review given to '+tab)}
- if(t.dataset.open){return run({a:'t_open',cls:tab,id:t.dataset.open,open:t.dataset.v==='1'},t.dataset.v==='1'?'Open for students':'Closed for students')}
- if(t.dataset.un){if(sure(t)){if(selM===t.dataset.un)selM=null;run({a:'t_assign',cls:tab,id:t.dataset.un,on:false},'Removed')}return}
+ if(t.id==='assign'){const id=$('#addm').value;S.assignments.push({cls:tab,id,open:true,assigned:new Date().toISOString()});draw();return bg({a:'t_assign',cls:tab,id,on:true},'Saved: given to '+tab)}
+ if(t.dataset.open){const id=t.dataset.open,open=t.dataset.v==='1',a=S.assignments.find(x=>x.cls===tab&&x.id===id);if(a)a.open=open;draw();return bg({a:'t_open',cls:tab,id,open},open?'Saved: open for students':'Saved: closed')}
+ if(t.dataset.un){if(sure(t)){const id=t.dataset.un;if(selM===id)selM=null;S.assignments=S.assignments.filter(x=>!(x.cls===tab&&x.id===id));draw();bg({a:'t_assign',cls:tab,id,on:false},'Saved: removed')}return}
  if(t.dataset.res){selM=t.dataset.res;rtab='students';q='';return draw()}
- if(t.dataset.tog){const on=t.getAttribute('aria-pressed')!=='true';t.disabled=true;return run({a:'t_assign',cls:t.dataset.cls,id:t.dataset.tog,on},(on?'Given to ':'Removed from ')+t.dataset.cls)}
- if(t.dataset.code){if(sure(t,'Tap again for a new code'))run({a:'t_setCode',id:t.dataset.code},'New code made');return}
- if(t.dataset.delm){if(sure(t))run({a:'t_delMaterial',id:t.dataset.delm},'Review deleted');return}
+ if(t.dataset.tog){const on=t.getAttribute('aria-pressed')!=='true',cls=t.dataset.cls,id=t.dataset.tog;if(on)S.assignments.push({cls,id,open:true,assigned:new Date().toISOString()});else S.assignments=S.assignments.filter(x=>!(x.cls===cls&&x.id===id));t.setAttribute('aria-pressed',on);return bg({a:'t_assign',cls,id,on},(on?'Saved: given to ':'Saved: removed from ')+cls)}
+ if(t.dataset.code){if(sure(t,'Tap again for a new code'))run({a:'t_setCode',id:t.dataset.code},'New code made',t);return}
+ if(t.dataset.delm){if(sure(t))run({a:'t_delMaterial',id:t.dataset.delm},'Review deleted',t);return}
  if(t.id==='best'){best=!best;return drawRes()}
  if(t.id==='csv')return csv();
  if(t.dataset.rtab){rtab=t.dataset.rtab;return drawRes()}
