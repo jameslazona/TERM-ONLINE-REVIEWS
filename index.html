@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Grade 4 Sounds Review</title>
+<meta name="robots" content="noindex">
+<title>GRIT Review</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -83,6 +84,24 @@ textarea{width:100%;font:inherit;font-size:17px;min-height:110px;margin-top:18px
 @media(max-width:700px){.topin,.res{grid-template-columns:1fr}.opts{grid-template-columns:1fr}}
 @media(max-width:460px){.picks{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:minmax(0,7em) minmax(0,1fr) 4em}}
 </style>
+<style>
+.mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.mcard{display:flex;flex-direction:column;gap:8px;text-align:start;font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:22px;padding:20px;cursor:pointer;min-height:170px}
+.mcard:hover{border-color:var(--main)}
+.mcard h3{font-size:26px}
+.mcard .tag{align-self:flex-start;background:var(--chip);border-radius:999px;padding:2px 12px;font-weight:800;font-size:14px}
+.mcard .done{margin-top:auto;font-weight:800;color:var(--ok)}
+.mcard .new{margin-top:auto;font-weight:800;color:var(--main)}
+.mcard:focus-visible{outline:4px solid var(--main);outline-offset:3px}
+.clsTab{display:inline-flex;gap:8px;align-items:center;background:#2a1440;color:#fff8f1;border-radius:14px 14px 0 0;padding:10px 20px;font:800 18px "Baloo 2"}
+.msg{max-width:560px;margin:30px auto;text-align:center}
+.img{display:block;max-width:100%;max-height:260px;margin:16px auto 0;border-radius:14px}
+.back{margin-bottom:14px}
+.nline{font:700 clamp(20px,2.6vw,26px)/2.2 Nunito;margin:20px 0 0}
+.nbox{width:3.6em;font:800 1em Nunito;text-align:center;padding:4px 6px;margin:0 6px;border-radius:12px;border:3px solid var(--line);background:var(--bg);color:var(--ink)}
+.nbox:focus-visible{outline:4px solid var(--main);outline-offset:2px}
+.nbox.ok{border-color:var(--ok);background:var(--okbg)}.nbox.bad{border-color:var(--no);background:var(--nobg)}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -109,25 +128,25 @@ textarea{width:100%;font:inherit;font-size:17px;min-height:110px;margin-top:18px
 <header class="band top">
  <div class="topin">
   <div>
-   <h1>Sounds: Grade 4 Science Review</h1>
-   <p class="sub">Topic 5 · 35 questions · 40 marks</p>
+   <h1 id="ttl">GRIT Review</h1>
+   <p class="sub" id="subt">Review and practice</p>
    <span class="me" id="me" hidden></span>
   </div>
   <div class="stage" aria-label="Sound meter. Your marks turn the volume up."><svg viewBox="0 0 500 340" id="meter"></svg></div>
  </div>
 </header>
 <nav class="tabs" role="tablist" id="tabs" hidden>
- <button class="tab" role="tab" id="t-words" aria-selected="false">1. Key words</button>
- <button class="tab" role="tab" id="t-test" aria-selected="true">2. Practice test</button>
+ <button class="tab" id="t-home">← My reviews</button>
+ <button class="tab" role="tab" id="t-words" aria-selected="false" hidden>Key words</button>
+ <button class="tab" role="tab" id="t-test" aria-selected="true">Practice test</button>
 </nav>
-<main id="app"></main>
+<main id="app"><p class="msg">Loading…</p></main>
 <script>
 {
-/* Paste your Google Apps Script web app URL between the quotes (see Code.gs). Leave '' to run without sending results. */
-const RESULTS_URL='https://script.google.com/macros/s/AKfycbwpW29mCFcS3MHs0O6A1GEBmgelTpCZoDVo31Dbe_9ZqKy8LvnSRoCdzHItFwfO792R0Q/exec';
-const ACTIVITY='Grade 4 Science - Topic 5 Sounds Review';
+/* Your Google Apps Script web app link (ends in /exec). */
+const API_URL='https://script.google.com/macros/s/AKfycbwpW29mCFcS3MHs0O6A1GEBmgelTpCZoDVo31Dbe_9ZqKy8LvnSRoCdzHItFwfO792R0Q/exec';
 const $=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sh=(y=90,rx=34)=>`<ellipse cx="50" cy="${y}" rx="${rx}" ry="6" fill="url(#gShadow)"/>`;
 const svg=(b,label)=>`<svg class="ill" viewBox="0 0 100 100" role="img" aria-label="${label}">${b}</svg>`;
 const P={
@@ -143,150 +162,173 @@ apple:svg(`${sh(91,28)}<path d="M50 30c-10-8-30-6-30 16 0 20 12 38 24 36 3 0 4-2
 chair:svg(`${sh(94,32)}<path d="M28 58v34M72 58v34" stroke="url(#gWoodD)" stroke-width="5" stroke-linecap="round"/><path d="M34 62v26M66 62v26" stroke="#4a250c" stroke-width="4" stroke-linecap="round"/><path d="M30 10h40l2 44H28z" fill="url(#gWood)"/><path d="M36 18h28v6H36zM36 30h28v6H36z" fill="#6b3a17" opacity=".35"/><path d="M22 54h56l6 10H16z" fill="url(#gWood)"/><path d="M16 64h68v4H16z" fill="#6b3a17"/>`,'a chair'),
 spk:n=>svg(`${sh(92,24)}<rect x="22" y="14" width="40" height="74" rx="6" fill="url(#gBlack)"/><circle cx="42" cy="32" r="8" fill="url(#gCone)" stroke="#777" stroke-width="1.5"/><circle cx="42" cy="62" r="15" fill="url(#gCone)" stroke="#777" stroke-width="2"/><circle cx="42" cy="62" r="5" fill="#3a3d42"/>${n?[0,1,2].slice(0,n).map(k=>`<path d="M${66+k*7} ${50-k*7}a${14+k*8} ${14+k*8} 0 010 ${24+k*14}" fill="none" stroke="#f25c2a" stroke-width="4" stroke-linecap="round"/>`).join(''):'<path d="M70 50l18 18M88 50L70 68" stroke="#d7263d" stroke-width="5" stroke-linecap="round"/>'}`,n?`speaker with ${n} sound wave${n>1?'s':''}`:'speaker with no sound')
 };
-const L=['Vibrations','Making sounds','Travelling sound','Hearing sounds','Volume of sounds','Measuring volume','Soundproofing','Protecting our hearing'];
-const mc=(l,q,o,a,e,pics)=>({t:'mc',l,q,o,a,e,pics,m:1});
-const Q=[
-mc(1,'Which one is NOT a sound source?',['a guitar','a trumpet','a chair','a radio'],2,'A chair does not make a sound by itself. It is not a sound source.',['guitar','trumpet','chair','radio']),
-mc(0,'Quan holds a ruler on the edge of the table. He flicks the end. What does the ruler do?',['It vibrates and makes a sound.','It gets longer.','It turns red.','It melts.'],0,'The ruler moves up and down very fast. It vibrates, so we hear a sound.'),
-mc(0,'You put your fingers on your throat. Then you hum. What can you feel?',['cold water','vibrations','nothing','sand'],1,'When you hum, your voice box vibrates. You can feel it with your fingers.'),
-mc(0,'A bee flies past and buzzes. What makes the buzzing sound?',['Its wings vibrate very fast.','Its eyes are big.','Its legs are long.','It is yellow.'],0,'A bee moves its wings back and forth very fast. The vibrations make the buzz.'),
-mc(1,'How do you play a xylophone?',['blow it','hit it','pluck it','shake it'],1,'You hit the bars of a xylophone with a stick.'),
-mc(1,'Which one do you blow to make a sound?',['a recorder','a drum','a tambourine','a triangle'],0,'You blow into a recorder. The air inside vibrates.'),
-mc(0,'Thao hits a tuning fork. She puts the end in a cup of water. The water splashes. Why?',['The fork is vibrating.','The fork is hot.','The water is boiling.','The fork is a magnet.'],0,'The tuning fork vibrates. The vibrations make the water splash.'),
-mc(2,'Nam is swimming under the water. His friend bangs two stones together under the water. Can Nam hear it?',['Yes. Sound travels through water.','No. Sound cannot travel through water.','Only if he closes his eyes.','Only at night.'],0,'Water is a liquid. Sound can travel through liquids.'),
-mc(2,'Lan and Hoa make a string telephone with two cups and a long string. Lan talks into her cup. How does the sound get to Hoa?',['It travels along the string.','It travels with light.','It does not get to Hoa.','It travels in the colour of the cup.'],0,'The vibrations travel along the tight string to the other cup.'),
-mc(2,'Sound travels to us through the air. Air is a …',['solid','liquid','gas','metal'],2,'Air is a gas. Sound can travel through gases.'),
-mc(2,'In a storm, we see the lightning first. Then we hear the thunder. Why?',['Light travels faster than sound.','Sound travels faster than light.','Thunder is very quiet.','Our eyes are bigger than our ears.'],0,'Light is much faster than sound, so the thunder sound gets to us later.'),
-mc(2,'Which sentence is true?',['Sound needs something to travel through.','Sound can travel in empty space.','Sound can only travel through air.','Sound cannot go through walls.'],0,'Sound needs a solid, a liquid or a gas to travel. Empty space has nothing to carry it.'),
-mc(3,'A sound goes into your ear. What does your eardrum do?',['It vibrates.','It melts.','It grows.','It shines.'],0,'The sound vibrations make the eardrum vibrate. Then we hear the sound.'),
-mc(3,'A rabbit has big ears. How do big ears help it?',['It can hear better.','It can see better.','It can eat more.','It can sleep more.'],0,'Big ears collect more sound, so the rabbit hears danger early.'),
-mc(3,'The doctor listens to your heart. What does she use?',['a stethoscope','a thermometer','a ruler','a torch'],0,'A stethoscope helps the doctor hear your heart better.'),
-mc(4,'The baby is sleeping. How should you talk?',['loudly','quietly','by shouting','by singing loudly'],1,'Talk quietly so you do not wake the baby.'),
-mc(4,'Which sound is the quietest?',['a car horn','a fire alarm','a clock ticking','a lion roaring'],2,'A clock ticking is a very quiet sound.'),
-mc(4,'Why is a fire alarm very loud?',['So everyone can hear it and get out.','So people can sleep.','So it can play music.','So it can measure the fire.'],0,'A fire alarm must be loud. Everyone in the building must hear it.'),
-mc(4,'Ben is far from his friend in the playground. He puts his hands around his mouth and shouts. Why?',['His friend can hear him better.','His voice gets hotter.','His voice stops.','His hands get bigger.'],0,'His hands send the sound one way, to his friend. It sounds louder there.'),
-mc(5,'Kim uses a sound meter in the playground. It shows 75 dB. What does 75 dB tell her?',['how loud it is','how hot it is','how big it is','how long it is'],0,'A sound meter tells us how loud a sound is, in decibels (dB).'),
-mc(5,'Look at the sound meter results: canteen 80 dB, classroom 50 dB, library 30 dB, music room 70 dB. Which place is the quietest?',['the canteen','the classroom','the library','the music room'],2,'30 dB is the smallest number, so the library is the quietest.'),
-mc(5,'Which sound level can hurt your ears if you hear it for a long time?',['20 dB','40 dB','60 dB','110 dB'],3,'110 dB is very, very loud. It can damage your ears.'),
-mc(6,'Which room needs the best soundproofing?',['a music practice room','a garden','a car park','a beach'],0,'Loud music must stay inside the practice room, so it needs soundproofing.'),
-mc(6,'Why do some people put thick carpet on the floor of their flat?',['So people downstairs hear less noise.','So the floor gets wet.','So the room is brighter.','So the floor is hard.'],0,'Thick, soft carpet stops some sound going through the floor.'),
-mc(6,'Which material lets the MOST sound through?',['thick foam','a thin plastic bag','a wool blanket','a cushion'],1,'A thin plastic bag blocks very little sound. Thick, soft materials block more.'),
-mc(6,'Sara wraps a ringing alarm clock in different materials. What should she measure each time?',['the volume, with a sound meter','the colour of the material','the weight of the clock','the time of day'],0,'She measures how loud the sound is with a sound meter.'),
-mc(6,'Sara’s results: foam 45 dB, paper 70 dB, cloth 55 dB. Which material is the WORST for soundproofing?',['foam','paper','cloth','They are all the same.'],1,'Paper let the most sound through (70 dB), so it is the worst.'),
-mc(7,'Which worker needs to wear ear protection?',['a librarian','a road worker with a big drill','a painter','a teacher reading a story'],1,'A big drill is very loud. The worker must protect his ears.'),
-mc(7,'Your music is too loud in your headphones. What should you do?',['Turn the volume down.','Turn the volume up.','Push the headphones closer.','Listen for longer.'],0,'Turn it down. Very loud music in headphones can hurt your ears.'),
-mc(7,'After a very loud concert, Linh’s ears are ringing. What does this tell her?',['The sound was too loud.','The sound was too quiet.','Her ears are cold.','Her ears are growing.'],0,'Ringing ears are a warning. The sound was too loud for her ears.'),
-{t:'match',l:0,m:4,q:'What vibrates to make the sound? Choose.',items:[['guitar','the strings'],['drum','the skin'],['trumpet','the air inside'],['bell','the metal']],verbs:['the strings','the skin','the air inside','the metal'],e:'Guitar: the strings. Drum: the skin. Trumpet: the air inside. Bell: the metal.'},
-{t:'fill',l:2,m:2,q:'Fill in the gaps. Tap a word, then tap a gap.',words:['liquids','ear defenders','louder'],s:[['Fish can hear sounds because sound travels through ','.','liquids'],['Workers at the airport wear ',' to protect their hearing.','ear defenders']],e:'a) liquids  b) ear defenders'},
-{t:'tf',l:2,m:2,q:'Read each sentence. True or False?',s:[['Sound travels faster through wood than through air.',true],['A quiet sound has big vibrations.',false]],e:'a) True. Sound is faster in solids.  b) False. A quiet sound has small vibrations.'},
-{t:'match',l:4,m:1,all:1,q:'Put the sounds in order, from the QUIETEST (1) to the LOUDEST (4).',items:[['a jet plane','4 (loudest)'],['people talking','2'],['a whisper','1 (quietest)'],['a lawn mower','3']],verbs:['1 (quietest)','2','3','4 (loudest)'],e:'1 a whisper, 2 people talking, 3 a lawn mower, 4 a jet plane.'},
-{t:'short',l:6,m:1,q:'Ana wants to sleep, but her neighbours are very noisy. Write ONE way she can make her bedroom quieter.',e:'Any good idea: close the window and door, hang thick curtains, put foam or blankets on the wall, or wear ear plugs.'}
-];
+
+const pic=x=>typeof x==='number'?P.spk(x):P[x]?P[x]:(typeof x==='string'&&/^data:image\/(png|jpe?g|gif|webp|svg\+xml);/.test(x)?`<img class="ill" src="${esc(x)}" alt="">`:'');
+const KEY=(new URLSearchParams(location.search).get('c')||location.hash.slice(1)||'').replace(/[^a-zA-Z0-9]/g,'');
+const store={get(k){try{return JSON.parse(localStorage.getItem('gr-'+KEY+'-'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('gr-'+KEY+'-'+k,JSON.stringify(v))}catch(e){}}};
+async function api(body){const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({key:KEY},body))});return r.json()}
+let C=null,M=null,L=[],Q=[],W=[],TOTAL=0,who=store.get('who'),mode='home';
 const fresh=()=>({i:0,ans:{},done:{},got:{},view:'test',fin:false,sel:null,sent:''});
-let st=fresh(),who=null,attempt=0;
-try{const n=JSON.parse(localStorage.getItem('g4s-who')||'null');if(n&&n.name)who=n;attempt=+localStorage.getItem('g4s-att')||0}catch(e){}
-const TOTAL=Q.reduce((s,q)=>s+q.m,0);
+let st=fresh();
 const marks=()=>Object.values(st.got).reduce((s,x)=>s+x,0);
 function meter(){
- const m=marks(),n=Math.round(m/TOTAL*10),w=m?Math.min(3,Math.ceil(m/TOTAL*3)):0;
+ const T=TOTAL||1,m=mode==='quiz'?marks():0,n=Math.round(m/T*10),w=m?Math.min(3,Math.ceil(m/T*3)):0;
  const bars=Array.from({length:10},(_,k)=>`<rect x="${60+k*40}" y="${310-(k+1)*9}" width="30" height="${(k+1)*9}" rx="4" fill="${k<n?(k>7?'#f25c2a':'#2ec4b6'):'#4a3260'}"/>`).join('');
  const waves=[0,1,2].map(k=>`<path class="wave ${k<w?'pulse':''}" d="M${262+k*34} ${78-k*24}a${62+k*30} ${62+k*30} 0 010 ${124+k*48}" stroke="${k<w?'#f25c2a':'#4a3260'}"/>`).join('');
- $('#meter').innerHTML=`<ellipse cx="185" cy="232" rx="80" ry="8" fill="#000" opacity=".35"/><rect x="128" y="30" width="114" height="200" rx="12" fill="url(#gBlack)" stroke="#6b6f76" stroke-width="2"/><circle cx="185" cy="78" r="24" fill="url(#gCone)" stroke="#8a8f98" stroke-width="3"/><circle cx="185" cy="78" r="8" fill="#3a3d42"/><circle cx="185" cy="160" r="46" fill="url(#gCone)" stroke="#8a8f98" stroke-width="4"/><circle cx="185" cy="160" r="30" fill="none" stroke="#45494f" stroke-width="2"/><circle cx="185" cy="160" r="13" fill="#3a3d42"/><circle cx="176" cy="150" r="5" fill="#fff" opacity=".25"/>${waves}${bars}<text x="470" y="44" text-anchor="end" fill="#fff8f1" font-family="Baloo 2" font-size="34" font-weight="800">${m} / ${TOTAL}</text><text x="470" y="68" text-anchor="end" fill="#bfaed0" font-family="Nunito" font-size="16">marks</text>`;
+ $('#meter').innerHTML=`<ellipse cx="185" cy="232" rx="80" ry="8" fill="#000" opacity=".35"/><rect x="128" y="30" width="114" height="200" rx="12" fill="url(#gBlack)" stroke="#6b6f76" stroke-width="2"/><circle cx="185" cy="78" r="24" fill="url(#gCone)" stroke="#8a8f98" stroke-width="3"/><circle cx="185" cy="78" r="8" fill="#3a3d42"/><circle cx="185" cy="160" r="46" fill="url(#gCone)" stroke="#8a8f98" stroke-width="4"/><circle cx="185" cy="160" r="30" fill="none" stroke="#45494f" stroke-width="2"/><circle cx="185" cy="160" r="13" fill="#3a3d42"/><circle cx="176" cy="150" r="5" fill="#fff" opacity=".25"/>${waves}${bars}`+(mode==='quiz'?`<text x="470" y="44" text-anchor="end" fill="#fff8f1" font-family="Baloo 2" font-size="34" font-weight="800">${m} / ${TOTAL}</text><text x="470" y="68" text-anchor="end" fill="#bfaed0" font-family="Nunito" font-size="16">marks</text>`:'');
+}
+function header(){
+ meter();
+ $('#ttl').textContent=mode==='quiz'&&M?M.title:'GRIT Review';
+ $('#subt').textContent=mode==='quiz'&&M?`${M.subject?M.subject+' · ':''}${Q.length} questions · ${TOTAL} marks`:(C?'Class '+C.cls+' · Review and practice':'Review and practice');
+ $('#me').hidden=!who;if(who)$('#me').textContent=who.name+' · '+(C?C.cls:'');
+ $('#tabs').hidden=mode!=='quiz';$('#t-words').hidden=!W.length;
+ $('#t-words').setAttribute('aria-selected',st.view==='words');$('#t-test').setAttribute('aria-selected',st.view==='test');
+}
+const msg=(h,t)=>{mode='msg';header();$('#app').innerHTML=`<div class="qcard msg"><h2 style="font-size:30px">${esc(h)}</h2><p>${esc(t)}</p></div>`};
+async function boot(){
+ if(!KEY)return msg('Ask your teacher for your class link','Your teacher will give you a special link for your class.');
+ const cached=store.get('class');
+ if(cached){C=cached;who?home():start()}   // show at once from this phone, then check for new reviews
+ try{const j=await api({a:'s_class'});
+  if(!j.ok){store.set('class',null);if(mode!=='quiz')return msg('This link is not working',j.error);return}
+  const changed=JSON.stringify(j)!==JSON.stringify(cached);C=j;store.set('class',j);
+  if(!cached)who?home():start();else if(changed&&mode==='home')home();
+ }catch(e){if(!cached)return msg('No internet','Check the internet, then open the link again.')}
 }
 function start(){
- $('#app').innerHTML=`<form class="qcard start" id="sf"><h2 style="font-size:32px">Before you start</h2><p style="margin:.4em 0 0">Write your name and class. Your teacher will see your score.</p><label for="nm">Your full name</label><input id="nm" autocomplete="off" maxlength="60" value="${esc(who?who.name:'')}"><label for="cl">Your class</label><input id="cl" autocomplete="off" maxlength="20" placeholder="e.g. 4G1" value="${esc(who?who.cls:'')}"><p class="err" id="er"></p><button class="btn go" style="width:100%">Start →</button></form>`;
- $('#sf').addEventListener('submit',e=>{e.preventDefault();const name=$('#nm').value.trim().replace(/\s+/g,' '),cls=$('#cl').value.trim().toUpperCase();
-  if(name.length<2)return $('#er').textContent='Please write your name.';if(!cls)return $('#er').textContent='Please write your class.';
-  who={name,cls};try{localStorage.setItem('g4s-who',JSON.stringify(who))}catch(e){}draw()});
+ mode='name';header();
+ $('#app').innerHTML=`<form class="qcard start" id="sf"><h2 style="font-size:32px">Hello, class ${esc(C.cls)}!</h2><p style="margin:.4em 0 0">Write your name. Your teacher will see your scores.</p><label for="nm">Your full name</label><input id="nm" autocomplete="off" maxlength="60" value="${esc(who?who.name:'')}"><p class="err" id="er"></p><button class="btn go" style="width:100%">Start →</button></form>`;
+ $('#sf').addEventListener('submit',e=>{e.preventDefault();const name=$('#nm').value.trim().replace(/\s+/g,' ');
+  if(name.length<2)return $('#er').textContent='Please write your name.';
+  who={name};store.set('who',who);home()});
  $('#nm').focus();
 }
+function home(){
+ mode='home';M=null;header();
+ const list=C.materials||[];
+ $('#app').innerHTML=`<div class="clsTab">Class ${esc(C.cls)}</div><div class="qcard" style="border-top-left-radius:0"><h2 style="font-size:28px;margin-bottom:6px">My reviews</h2><p style="margin:0 0 18px;color:var(--soft);font-weight:700">Tap a review to start. <button class="btn" id="notme" style="min-height:36px;padding:4px 12px;font-size:14px;margin-left:6px">Not ${esc(who.name)}?</button></p>${list.length?`<div class="mlist">${list.map(m=>{const b=store.get('best-'+m.id);return `<button class="mcard" data-m="${esc(m.id)}">${m.subject?`<span class="tag">${esc(m.subject)}</span>`:''}<h3>${esc(m.title)}</h3><span style="color:var(--soft);font-weight:700">${esc(m.n)} questions · ${esc(m.marks)} marks</span>${b!=null?`<span class="done">✓ Done · best ${esc(b)} / ${esc(m.marks)}</span>`:'<span class="new">New · Start →</span>'}</button>`}).join('')}</div>`:'<p class="empty" style="color:var(--soft);font-weight:700">No reviews yet. Your teacher will add them here.</p>'}</div>`;
+}
+let CODE='';
+async function open(id,code,err){
+ const saved=store.get('code-'+id);
+ if(code==null&&saved)code=saved;
+ if(code==null)return askCode(id,err);
+ const local=code===saved?store.get('mat-'+id):null;
+ if(local){CODE=code;M=local;startQuiz();          // opens at once from this phone
+  api({a:'s_material',id,code}).then(j=>{if(j.ok){store.set('mat-'+id,j.material)}else if(j.needCode&&!j.locked){store.set('code-'+id,null);store.set('mat-'+id,null);if(M&&M.id===id&&!st.fin)askCode(id,'Your teacher changed the code. Type the new code.')}else if(!j.needCode){store.set('mat-'+id,null);if(M&&M.id===id&&!st.fin)msg('Sorry',j.error)}}).catch(()=>{});
+  return}
+ $('#app').innerHTML='<p class="msg">Opening the review…</p>';
+ let j;try{j=await api({a:'s_material',id,code})}catch(e){return msg('No internet','Check the internet, then try again.')}
+ if(!j.ok){if(j.needCode){store.set('code-'+id,null);store.set('mat-'+id,null);return askCode(id,code===saved&&!j.locked?'Your teacher changed the code. Type the new code.':j.error)}return msg('Sorry',j.error)}
+ store.set('code-'+id,code);store.set('mat-'+id,j.material);CODE=code;M=j.material;startQuiz();
+}
+function startQuiz(){
+ L=M.lessons||[];Q=M.questions||[];W=M.words||[];TOTAL=Q.reduce((s,q)=>s+(+q.m||1),0);
+ Q.forEach(q=>{q.m=+q.m||1});
+ st=fresh();mode='quiz';draw();
+}
 const opt=(q,k,o)=>{const d=st.done[st.i],a=st.ans[st.i],ok=[].concat(q.a).includes(k);let c='opt'+(a===k?' sel':'');if(d&&ok)c+=' ok';else if(d&&a===k)c+=' bad';
- const pic=q.pics?(typeof q.pics[k]==='number'?P.spk(q.pics[k]):P[q.pics[k]]):'';
- return `<button class="${c}" data-o="${k}" ${d?'disabled':''}><b>${'ABCD'[k]}</b>${pic}<span>${o}</span></button>`};
+ return `<button class="${c}" data-o="${k}" ${d?'disabled':''}><b>${'ABCDEF'[k]}</b>${q.pics?pic(q.pics[k]):''}<span>${esc(o)}</span></button>`};
 function body(q){
  const d=st.done[st.i],a=st.ans[st.i]||{};
  if(q.t==='mc')return `<div class="opts ${q.pics?'pics':''}">${q.o.map((o,k)=>opt(q,k,o)).join('')}</div>`;
- if(q.t==='match')return q.items.map((it,k)=>`<div class="mrow">${P[it[0]]||''}<span style="width:${P[it[0]]?'90px':'150px'}">${it[0]}</span><select data-m="${k}" class="${d?(a[k]===it[1]?'ok':'bad'):''}" ${d?'disabled':''} aria-label="${it[0]}"><option value="">Choose…</option>${q.verbs.map(v=>`<option ${a[k]===v?'selected':''}>${v}</option>`).join('')}</select></div>`).join('');
- if(q.t==='fill')return `<div class="wbox">${q.words.map(w=>`<button class="word ${st.sel===w?'sel':''}" data-w="${w}" ${d?'disabled':''}>${w}</button>`).join('')}</div>${q.s.map((s,k)=>`<p style="font-size:20px;margin:14px 0"><b>${'ab'[k]})</b> ${s[0]}<span class="gap ${d?(a[k]===s[2]?'ok':'bad'):''}" data-g="${k}" role="button" tabindex="0">${a[k]||'&nbsp;'}</span> ${s[1]}</p>`).join('')}`;
- if(q.t==='tf')return q.s.map((s,k)=>`<div class="mrow" style="display:block"><p style="margin:0 0 6px;font-weight:700">${'ab'[k]}) ${s[0]}</p><div class="tf">${[[true,'True'],[false,'False']].map(([b,en])=>`<button class="opt ${a[k]===b?'sel':''} ${d&&b===s[1]?'ok':''} ${d&&a[k]===b&&b!==s[1]?'bad':''}" data-t="${k}" data-b="${b}" ${d?'disabled':''}>${en}</button>`).join('')}</div></div>`).join('');
- if(q.t==='pick')return `<div class="picks">${q.items.map((it,k)=>`<button class="pick ${a[k]?'sel':''} ${d&&it[1]?'ok':''} ${d&&a[k]&&!it[1]?'bad':''}" data-p="${k}" ${d?'disabled':''} aria-pressed="${!!a[k]}">${P[it[0]]}<span>${it[0]}</span></button>`).join('')}</div>`;
+ if(q.t==='match')return q.items.map((it,k)=>{const p=pic(it[0]);return `<div class="mrow">${p}<span style="width:${p?'90px':'150px'}">${esc(it[2]||it[0])}</span><select data-m="${k}" class="${d?(a[k]===it[1]?'ok':'bad'):''}" ${d?'disabled':''} aria-label="${esc(it[2]||it[0])}"><option value="">Choose…</option>${q.verbs.map(v=>`<option ${a[k]===v?'selected':''}>${esc(v)}</option>`).join('')}</select></div>`}).join('');
+ if(q.t==='fill')return `<div class="wbox">${q.words.map((w,k)=>`<button class="word ${st.sel===w?'sel':''}" data-w="${k}" ${d?'disabled':''}>${esc(w)}</button>`).join('')}</div>${q.s.map((s,k)=>`<p style="font-size:20px;margin:14px 0"><b>${'abcdef'[k]})</b> ${esc(s[0])}<span class="gap ${d?(a[k]===s[2]?'ok':'bad'):''}" data-g="${k}" role="button" tabindex="0">${a[k]?esc(a[k]):'&nbsp;'}</span> ${esc(s[1])}</p>`).join('')}`;
+ if(q.t==='tf')return q.s.map((s,k)=>`<div class="mrow" style="display:block"><p style="margin:0 0 6px;font-weight:700">${'abcdef'[k]}) ${esc(s[0])}</p><div class="tf">${[[true,'True'],[false,'False']].map(([b,en])=>`<button class="opt ${a[k]===b?'sel':''} ${d&&b===s[1]?'ok':''} ${d&&a[k]===b&&b!==s[1]?'bad':''}" data-t="${k}" data-b="${b}" ${d?'disabled':''}>${en}</button>`).join('')}</div></div>`).join('');
+ if(q.t==='pick')return `<div class="picks">${q.items.map((it,k)=>`<button class="pick ${a[k]?'sel':''} ${d&&it[1]?'ok':''} ${d&&a[k]&&!it[1]?'bad':''}" data-p="${k}" ${d?'disabled':''} aria-pressed="${!!a[k]}">${pic(it[0])}<span>${esc(it[2]||it[0])}</span></button>`).join('')}</div>`;
+ if(q.t==='num'){let n=0;return `<p class="nline">${q.line.map(x=>{if(typeof x==='number'){const k=n++,v=a[k]??'';return `<input class="nbox ${d?(+v===x?'ok':'bad'):''}" data-n="${k}" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="Answer box ${k+1}" value="${esc(v)}" ${d?'disabled':''}>`}return esc(x)}).join('')}</p>`}
  if(q.t==='short')return `<textarea id="sa" maxlength="300" placeholder="Write here…" ${d?'disabled':''}></textarea>`;
+ return '';
 }
 function check(q){
  const a=st.ans[st.i];
- if(q.t==='mc')return [].concat(q.a).includes(a)?1:0;
- if(q.t==='match'){const n=q.items.filter((it,k)=>a&&a[k]===it[1]).length;return q.all?(n===q.items.length?1:0):n}
+ if(q.t==='mc')return [].concat(q.a).includes(a)?q.m:0;
+ if(q.t==='match'){const n=q.items.filter((it,k)=>a&&a[k]===it[1]).length;return q.all?(n===q.items.length?q.m:0):n}
  if(q.t==='fill')return q.s.filter((s,k)=>a&&a[k]===s[2]).length;
  if(q.t==='tf')return q.s.filter((s,k)=>a&&a[k]===s[1]).length;
- if(q.t==='pick')return q.items.every((it,k)=>!!(a&&a[k])===!!it[1])?1:0;
- if(q.t==='short')return /clos|shut|curtain|plug|muff|defender|carpet|rug|foam|pillow|blanket|cushion|soundproof|thick|cover|towel|egg box|window|door/i.test(a||'')?1:0;
+ if(q.t==='pick')return q.items.every((it,k)=>!!(a&&a[k])===!!it[1])?q.m:0;
+ if(q.t==='num'){const want=q.line.filter(x=>typeof x==='number');const ok=want.filter((x,k)=>a&&String(a[k]).trim()!==''&&+String(a[k]).trim()===x).length;return q.each?ok:(ok===want.length?q.m:0)}
+ if(q.t==='short'){let re;try{re=new RegExp(q.accept||'.^','i')}catch(e){re=/.^/}return re.test(a||'')?q.m:0}
+ return 0;
 }
-const ready=q=>{const a=st.ans[st.i];if(a==null)return false;if(q.t==='mc')return true;if(q.t==='short')return a.trim().length>2;
+const ready=q=>{const a=st.ans[st.i];if(a==null)return false;if(q.t==='mc')return true;if(q.t==='num')return q.line.filter(x=>typeof x==='number').every((x,k)=>String(a[k]??'').trim()!=='');if(q.t==='short')return a.trim().length>2;
  if(q.t==='pick')return Object.values(a).some(Boolean);const n=(q.items||q.s).length;return Object.keys(a).filter(k=>a[k]!==''&&a[k]!=null).length===n};
 function test(){
  if(st.fin)return results();
  const q=Q[st.i],d=st.done[st.i],g=st.got[st.i];
  const dots=Q.map((x,k)=>`<button class="dot ${k===st.i?'on':''} ${st.done[k]?(st.got[k]===x.m?'r':'w'):''}" data-d="${k}" aria-label="Question ${k+1}">${k+1}</button>`).join('');
  let fb='';
- if(d){const full=g===q.m;fb=`<div class="fb ${full?'ok':'bad'}"><strong>${full?'Well done!':(g>0?`Good try: ${g} of ${q.m} marks`:'Not this time')}</strong><br>${q.e}</div>`}
+ if(d){const full=g===q.m;fb=`<div class="fb ${full?'ok':'bad'}"><strong>${full?'Well done!':(g>0?`Good try: ${g} of ${q.m} marks`:'Not this time')}</strong>${q.e?'<br>'+esc(q.e):''}</div>`}
  const left=Q.length-Object.keys(st.done).length;
- $('#app').innerHTML=`<div class="dots">${dots}</div><article class="qcard"><div class="meta"><span>Question ${st.i+1} of ${Q.length}</span><span>${L[q.l]}</span><span>${q.m} mark${q.m>1?'s':''}</span></div><h2>${q.q}</h2>${body(q)}${fb}<div class="nav"><button class="btn" id="prev" ${st.i?'':'disabled'}>← Back</button>${d?`<button class="btn go" id="next">${st.i<Q.length-1?'Next →':(left?`Finish (${left} not done)`:'See my score →')}</button>`:`<button class="btn go" id="chk" ${ready(q)?'':'disabled'}>Check</button>`}</div></article>`;
+ $('#app').innerHTML=`<div class="dots">${dots}</div><article class="qcard"><div class="meta"><span>Question ${st.i+1} of ${Q.length}</span>${L[q.l]!=null?`<span>${esc(L[q.l])}</span>`:''}<span>${q.m} mark${q.m>1?'s':''}</span></div><h2>${esc(q.q)}</h2>${q.img?pic(q.img).replace('class="ill"','class="img"'):''}${body(q)}${fb}<div class="nav"><button class="btn" id="prev" ${st.i?'':'disabled'}>← Back</button>${d?`<button class="btn go" id="next">${st.i<Q.length-1?'Next →':(left?`Finish (${left} not done)`:'See my score →')}</button>`:`<button class="btn go" id="chk" ${ready(q)?'':'disabled'}>Check</button>`}</div></article>`;
  if(q.t==='short'&&st.ans[st.i])$('#sa').value=st.ans[st.i];
+ if(q.t==='num'&&!d){const b=[...document.querySelectorAll('.nbox')].find(x=>!x.value);if(b)b.focus()}
+}
+function askCode(id,err){
+ mode='code';header();
+ const m=(C.materials||[]).find(x=>x.id===id)||{};
+ $('#app').innerHTML=`<form class="qcard start" id="kf"><h2 style="font-size:30px">${esc(m.title||'Review')}</h2><p style="margin:.4em 0 0">Type the 4-digit code from your teacher.</p><label for="kc">Code</label><input id="kc" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]*" style="font:800 40px 'Baloo 2';letter-spacing:.4em;text-align:center"><p class="err" id="ke"></p><button class="btn go" style="width:100%">Open →</button><button type="button" class="btn" id="kback" style="width:100%;margin-top:10px">← My reviews</button></form>`;
+ $('#ke').textContent=err||'';
+ const i=$('#kc');i.addEventListener('input',()=>{i.value=i.value.replace(/\D/g,'').slice(0,4)});
+ $('#kback').onclick=home;
+ $('#kf').addEventListener('submit',e=>{e.preventDefault();const v=i.value;if(!/^\d{4}$/.test(v)){$('#ke').textContent='The code has 4 numbers.';return}open(id,v)});
+ i.focus();
 }
 function lessonScores(){return L.map((l,k)=>{const qs=Q.map((q,i)=>[q,i]).filter(([q])=>q.l===k);return [qs.reduce((s,[q,i])=>s+(st.got[i]||0),0),qs.reduce((s,[q])=>s+q.m,0)]})}
 function send(){
  if(st.sent)return;
- attempt++;try{localStorage.setItem('g4s-att',attempt)}catch(e){}
- const ls=lessonScores();
- const data={activity:ACTIVITY,name:who.name,cls:who.cls,attempt,score:marks(),total:TOTAL,lessonNames:L,lessons:ls.map(([g,t])=>g+'/'+t),marks:Q.map((q,i)=>st.got[i]??''),q35:st.ans[34]||''};
- if(!RESULTS_URL){st.sent='none';return}
+ if(!st.att){st.att=(store.get('att-'+M.id)||0)+1;store.set('att-'+M.id,st.att)}const att=st.att;
+ const b=store.get('best-'+M.id);if(b==null||marks()>b)store.set('best-'+M.id,marks());
+ const answers={};Q.forEach((q,i)=>{if(q.t==='short'&&st.ans[i])answers[i]=String(st.ans[i]).slice(0,300)});
  st.sent='sending';
- fetch(RESULTS_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(data)})
-  .then(()=>{st.sent='ok';if(st.fin)results()}).catch(()=>{st.sent='fail';if(st.fin)results()});
+ api({a:'s_submit',id:M.id,code:CODE,name:who.name,attempt:att,score:marks(),total:TOTAL,lessons:lessonScores().map(([g,t])=>g+'/'+t),marks:Q.map((q,i)=>st.got[i]??''),answers})
+  .then(j=>{st.sent=j.ok?'ok':'fail';if(st.fin&&mode==='quiz')results()}).catch(()=>{st.sent='fail';if(st.fin&&mode==='quiz')results()});
 }
 function results(){
- const m=marks();
- const rows=lessonScores().map(([g,t],k)=>`<div class="row"><span>${L[k]}</span><div class="bar"><i style="width:${g/t*100}%"></i></div><em>${g} / ${t}</em></div>`).join('');
+ const m=marks(),p=m/TOTAL;
+ const rows=lessonScores().filter(([g,t])=>t).map(([g,t],k)=>`<div class="row"><span>${esc(L[k])}</span><div class="bar"><i style="width:${g/t*100}%"></i></div><em>${g} / ${t}</em></div>`).join('');
  const wrong=Q.map((q,k)=>k).filter(k=>st.got[k]!==Q[k].m);
- const msg=m>=36?'Excellent! You are a sound expert.':m>=28?'Great work! Look at the red questions again.':m>=20?'Good effort. Study the key words and try again.':'Keep going! Study the key words, then try again.';
- const note={ok:'✓ Your score was sent to your teacher.',sending:'Sending your score to your teacher…',fail:'Your score could not be sent. Check the internet and press Send again, or show this screen to your teacher.',none:'Show this screen to your teacher.'}[st.sent]||'';
- $('#app').innerHTML=`<article class="qcard"><div class="res"><div><p class="meta" id="rn"></p><div class="big">${m} / ${TOTAL}</div><h2 style="font-size:28px;margin-top:10px">${msg}</h2><div class="sent">${note}${st.sent==='fail'?' <button class="btn" id="resend" style="margin-top:8px">Send again</button>':''}</div><div class="nav" style="justify-content:flex-start">${wrong.length?`<button class="btn go" id="redo">Try my wrong ones (${wrong.length})</button>`:''}<button class="btn" id="again">Start again</button></div></div><div><h3 style="font-size:22px;margin-bottom:8px">Marks by lesson</h3>${rows}</div></div></article>`;
- $('#rn').textContent=who.name+' · '+who.cls+' · '+new Date().toLocaleDateString('en-GB');
+ const t=p>=.9?'Excellent! You know this topic very well.':p>=.7?'Great work! Look at the red questions again.':p>=.5?'Good effort. Study the key words and try again.':'Keep going! Study the key words, then try again.';
+ const note={ok:'✓ Your score was sent to your teacher.',sending:'Sending your score to your teacher…',fail:'Your score could not be sent. Check the internet and press Send again.'}[st.sent]||'';
+ $('#app').innerHTML=`<article class="qcard"><div class="res"><div><p class="meta" id="rn"></p><div class="big">${m} / ${TOTAL}</div><h2 style="font-size:28px;margin-top:10px">${t}</h2><div class="sent">${note}${st.sent==='fail'?' <button class="btn" id="resend" style="margin-top:8px">Send again</button>':''}</div><div class="nav" style="justify-content:flex-start">${wrong.length?`<button class="btn go" id="redo">Try my wrong ones (${wrong.length})</button>`:''}<button class="btn" id="again">Start again</button><button class="btn" id="tohome">My reviews</button></div></div><div>${rows?`<h3 style="font-size:22px;margin-bottom:8px">Marks by lesson</h3>${rows}`:''}</div></div></article>`;
+ $('#rn').textContent=who.name+' · '+C.cls+' · '+new Date().toLocaleDateString('en-GB');
 }
-const words=[['sound source','Something that makes a sound.'],['vibration','A fast back and forth movement. It makes sound.'],['volume','How loud or quiet a sound is.'],['decibel (dB)','The unit we use to measure volume.'],['sound meter','A tool that measures volume in dB.'],['soundproof','Stops sound getting through.'],['solid, liquid, gas','Sound travels through all three. It is fastest in solids.'],['space','There is no air, so sound cannot travel.'],['ear protection','Ear defenders keep ears safe from loud noise.'],['hearing aid','Helps people who cannot hear well.'],['loud / quiet','Near a sound it is louder. Far away it is quieter.'],['pluck','Pull a string and let go, like on a guitar.']];
 function keywords(){
- $('#app').innerHTML=`<h2 style="font-size:30px;margin-bottom:6px">Key words</h2><p style="margin:0 0 18px;color:var(--soft);font-weight:700">Tap a card to see what it means.</p><div class="cards">${words.map((w,k)=>`<button class="card" data-c="${k}"><h3>${w[0]}</h3><p style="color:var(--soft)">Tap to see</p></button>`).join('')}</div><div class="nav"><span></span><button class="btn go" id="gotest">Go to the test →</button></div>`;
+ $('#app').innerHTML=`<h2 style="font-size:30px;margin-bottom:6px">Key words</h2><p style="margin:0 0 18px;color:var(--soft);font-weight:700">Tap a card to see what it means.</p><div class="cards">${W.map((w,k)=>`<button class="card" data-c="${k}"><h3>${esc(w[0])}</h3><p style="color:var(--soft)">Tap to see</p></button>`).join('')}</div><div class="nav"><span></span><button class="btn go" id="gotest">Go to the test →</button></div>`;
 }
-function draw(){
- meter();
- if(!who){$('#tabs').hidden=true;$('#me').hidden=true;return start()}
- $('#tabs').hidden=false;$('#me').hidden=false;$('#me').textContent=who.name+' · '+who.cls;
- $('#t-words').setAttribute('aria-selected',st.view==='words');$('#t-test').setAttribute('aria-selected',st.view==='test');
- st.view==='words'?keywords():test();
-}
+function draw(){header();st.view==='words'?keywords():test()}
 $('#t-words').onclick=()=>{st.view='words';draw()};$('#t-test').onclick=()=>{st.view='test';draw()};
-$('#me').onclick=()=>{if(!Object.keys(st.done).length){who=null;draw()}};
-$('#app').addEventListener('input',e=>{if(e.target.id==='sa'){st.ans[st.i]=e.target.value;$('#chk').disabled=!ready(Q[st.i])}});
+$('#t-home').onclick=()=>{if(st.fin||!Object.keys(st.done).length||confirmLeave())home()};
+let leaveArmed=0;function confirmLeave(){if(Date.now()-leaveArmed<4000)return true;leaveArmed=Date.now();$('#t-home').textContent='Tap again to leave';setTimeout(()=>{$('#t-home').textContent='← My reviews'},4000);return false}
+$('#app').addEventListener('input',e=>{if(e.target.id==='sa'){st.ans[st.i]=e.target.value;$('#chk').disabled=!ready(Q[st.i])}
+ if(e.target.matches('.nbox')){e.target.value=e.target.value.replace(/[^0-9]/g,'');(st.ans[st.i]=st.ans[st.i]||{})[e.target.dataset.n]=e.target.value;$('#chk').disabled=!ready(Q[st.i])}});
+$('#app').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.nbox')){e.preventDefault();const c=$('#chk');if(c&&!c.disabled)c.click()}});
 $('#app').addEventListener('change',e=>{const s=e.target.closest('select[data-m]');if(s){(st.ans[st.i]=st.ans[st.i]||{})[s.dataset.m]=s.value;$('#chk').disabled=!ready(Q[st.i])}});
 $('#app').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.gap')){e.preventDefault();e.target.click()}});
 $('#app').addEventListener('click',e=>{
- const t=e.target.closest('button,.gap');if(!t||t.closest('#sf'))return;const q=Q[st.i];
- if(t.dataset.c!=null){const w=words[t.dataset.c],f=t.classList.toggle('flip');t.innerHTML=`<h3>${w[0]}</h3><p style="margin:6px 0 0;font-weight:700${f?'':';color:var(--soft)'}">${f?w[1]:'Tap to see'}</p>`;return}
+ const t=e.target.closest('button,.gap');if(!t||t.closest('#sf'))return;
+ if(t.id==='notme'){who=null;store.set('who',null);return start()}
+ if(t.dataset.m!=null&&t.classList.contains('mcard'))return open(t.dataset.m);
+ if(t.id==='tohome')return home();
+ if(mode!=='quiz')return;
+ const q=Q[st.i];
+ if(t.dataset.c!=null){const w=W[t.dataset.c],f=t.classList.toggle('flip');t.innerHTML=`<h3>${esc(w[0])}</h3><p style="margin:6px 0 0;font-weight:700${f?'':';color:var(--soft)'}">${f?esc(w[1]):'Tap to see'}</p>`;return}
  if(t.id==='gotest'){st.view='test';return draw()}
  if(t.dataset.d!=null){st.i=+t.dataset.d;st.sel=null;return draw()}
  if(t.dataset.o!=null){st.ans[st.i]=+t.dataset.o;return draw()}
- if(t.dataset.w){st.sel=st.sel===t.dataset.w?null:t.dataset.w;return draw()}
+ if(t.dataset.w!=null){const w=q.words[+t.dataset.w];st.sel=st.sel===w?null:w;return draw()}
  if(t.dataset.g!=null&&!st.done[st.i]){const a=st.ans[st.i]=st.ans[st.i]||{};a[t.dataset.g]=st.sel||'';st.sel=null;return draw()}
  if(t.dataset.t!=null){(st.ans[st.i]=st.ans[st.i]||{})[t.dataset.t]=t.dataset.b==='true';return draw()}
  if(t.dataset.p!=null){const a=st.ans[st.i]=st.ans[st.i]||{};a[t.dataset.p]=!a[t.dataset.p];return draw()}
  if(t.id==='chk'){st.got[st.i]=check(q);st.done[st.i]=true;return draw()}
  if(t.id==='prev'){st.i--;st.sel=null;return draw()}
  if(t.id==='next'){if(st.i<Q.length-1)st.i++;else{st.fin=true;send()}st.sel=null;return draw()}
- if(t.id==='resend'){st.sent='';attempt--;send();return draw()}
+ if(t.id==='resend'){st.sent='';send();return draw()}
  if(t.id==='again'){st=fresh();return draw()}
  if(t.id==='redo'){const w=Q.map((x,k)=>k).filter(k=>st.got[k]!==Q[k].m);w.forEach(k=>{delete st.ans[k];delete st.done[k];delete st.got[k]});st.i=w[0];st.fin=false;st.sent='';return draw()}
 });
-draw();
+meter();boot();
 }
 </script>
 </body>

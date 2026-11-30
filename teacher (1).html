@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>GRIT Review Teacher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a teacher's markbook, calm and exact
+   IDEA: a ring binder with one tab per class; each tab holds that class's link, its reviews and its scores
+   PICTURE: the class score line, one dot per student on a 0 to full-marks track, coloured by band
+   COLOUR and TYPE: plum band, tangerine accent, teal for secure, rose for needs help; Baloo 2 + Nunito
+   LAYOUT: band with class tabs, then the open tab: link card, assigned reviews, results */
+:root{color-scheme:light dark;--bg:light-dark(#fff8f1,#170d20);--ink:light-dark(#2a1440,#f5ecfb);--soft:light-dark(#6b5a78,#bfaed0);--card:light-dark(#fff,#24162f);--line:light-dark(#ecdccc,#3a2848);--main:#f25c2a;--ok:#0e8f8f;--mid:#e0a414;--no:#d7263d;--chip:light-dark(#fff1e6,#2f1d3b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+.top{background:#2a1440;color:#fff8f1;padding:clamp(20px,3vw,36px) max(5vw,16px) 0}
+.in{max-width:1240px;margin:auto}
+.top h1{font-size:clamp(28px,4vw,42px)}.top h1 span{color:var(--main)}
+.hrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hrow .sp{margin-inline-start:auto}
+.ctabs{display:flex;gap:6px;overflow-x:auto;margin-top:20px;padding-bottom:0;scrollbar-width:thin}
+.ctab{flex:none;font:800 16px "Baloo 2",Nunito;min-height:46px;padding:8px 18px;border-radius:14px 14px 0 0;border:0;background:#3a2258;color:#e9dcf5;cursor:pointer}
+.ctab small{display:block;font:700 11px Nunito;opacity:.7;line-height:1}
+.ctab[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.ctab.add{background:transparent;border:2px dashed #6b4a8a;color:#e9dcf5}
+.btn,.tab,.chip{font:800 15px Nunito,sans-serif;min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn.go,.tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.btn.warn{border-color:var(--no);color:var(--no)}.btn.warn.armed{background:var(--no);color:#fff}
+.chip[aria-pressed=true]{background:var(--main);border-color:var(--main);color:#2a1440}
+.top .btn{border-color:#fff8f1;color:#fff8f1}
+:is(.btn,.tab,.chip,.ctab,input,select,tr.click):focus-visible{outline:4px solid var(--main);outline-offset:2px}
+.btn:disabled{opacity:.45;cursor:default}
+main{max-width:1240px;margin:0 auto;padding:22px max(5vw,16px) 70px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:clamp(14px,2.4vw,24px);margin-bottom:16px}
+.card h2{font-size:24px;margin-bottom:10px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px}
+.link{display:flex;gap:8px;flex-wrap:wrap}
+.link input{flex:1 1 260px;font:700 15px Nunito;min-height:44px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.note{color:var(--soft);font-size:14px;margin:.5em 0 0}
+.mrow{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.mrow .t{flex:1 1 220px}.mrow .t b{display:block;font-size:17px}.mrow .t small{color:var(--soft);font-weight:700}
+.mrow.sel{background:var(--chip);border-radius:12px;padding-inline:10px}
+.code{font:800 15px Nunito;letter-spacing:.08em;background:#2a1440;color:#fff8f1;padding:3px 12px;border-radius:10px;white-space:nowrap}
+.state{font-weight:800;font-size:13px;padding:2px 10px;border-radius:999px}
+.state.o{background:var(--ok);color:#fff}.state.c{background:var(--line);color:var(--soft)}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:6px 0 14px}
+.kpi{background:var(--chip);border-radius:14px;padding:10px 14px}
+.kpi b{display:block;font:800 clamp(22px,3vw,32px)/1.1 "Baloo 2"}
+.kpi small{color:var(--soft);font-weight:700}
+.track{position:relative;height:70px;background:#2a1440;border-radius:14px;margin-bottom:14px;color:#fff8f1}
+.track .ln{position:absolute;left:24px;right:24px;top:32px;height:4px;background:#5a3a7a;border-radius:2px}
+.track .dot{position:absolute;width:18px;height:18px;margin-left:-9px;border-radius:50%;border:2px solid #2a1440;cursor:pointer;padding:0}
+.track .tk{position:absolute;top:46px;font-size:12px;opacity:.75;transform:translateX(-50%)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;color:var(--soft);text-align:left;padding:8px 10px;border-bottom:2px solid var(--line);cursor:pointer;white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--chip)}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:800;font-size:14px;color:#fff;white-space:nowrap}
+.g{background:var(--ok)}.m{background:var(--mid);color:#2a1440}.r{background:var(--no)}
+.meter{height:12px;border-radius:7px;background:var(--line);overflow:hidden;min-width:60px}.meter i{display:block;height:100%}
+.qrow{display:grid;grid-template-columns:3.2em minmax(0,1fr) minmax(90px,200px) 3.6em;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.qrow small{display:block;color:var(--soft)}
+.lrow{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:8px 0;font-weight:700}
+.lrow em{font-style:normal;text-align:right;white-space:nowrap}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:12px 0}
+.qc{height:44px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff;cursor:help}
+.detail{position:fixed;inset:0;background:rgba(20,8,32,.55);display:grid;place-items:center;padding:16px;z-index:5}
+.detail .card{width:min(860px,100%);max-height:92vh;overflow:auto;margin:0}
+.ans{background:var(--chip);border-radius:12px;padding:10px 14px;margin-top:6px}
+.login{max-width:440px;margin:40px auto}
+.login input{width:100%;margin:12px 0}
+.err{color:var(--no);font-weight:800;min-height:1.4em;margin:6px 0 0}
+.empty{padding:24px;text-align:center;color:var(--soft);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.drop{border:3px dashed var(--main);border-radius:18px;padding:22px;text-align:center;background:var(--chip)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2a1440;color:#fff8f1;padding:10px 20px;border-radius:999px;font-weight:800;z-index:9}
+.scroll{overflow-x:auto}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:14px}.hide-s{display:none}.qrow{grid-template-columns:2.6em minmax(0,1fr) 3.4em}.qrow .meter{display:none}.lrow{grid-template-columns:minmax(0,8em) minmax(0,1fr) 4em}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="in">
+  <div class="hrow"><h1>GRIT Review: <span>Teacher</span></h1><span class="sp"></span><button class="btn sm" id="refresh" hidden>Refresh</button><button class="btn sm" id="out" hidden>Sign out</button></div>
+  <nav class="ctabs" id="ctabs" role="tablist" aria-label="Classes"></nav>
+ </div>
+</header>
+<main id="app"></main>
+<script>
+{
+/* Your Google Apps Script web app link (ends in /exec). */
+const API_URL='https://script.google.com/macros/s/AKfycbwpW29mCFcS3MHs0O6A1GEBmgelTpCZoDVo31Dbe_9ZqKy8LvnSRoCdzHItFwfO792R0Q/exec';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const band=p=>p>=.7?'g':p>=.5?'m':'r';
+const col=p=>p>=.7?'var(--ok)':p>=.5?'var(--mid)':'var(--no)';
+const fmt=d=>d?new Date(d).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+let pin='',S=null,tab=null,selM=null,R=null,best=true,rtab='students',q='',sortK='score',sortD=-1;
+try{pin=localStorage.getItem('gr-pin')||'';tab=localStorage.getItem('gr-tab')}catch(e){}
+const toast=t=>{const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)};
+let RC=new Map(),queue=Promise.resolve();
+const saveS=()=>{try{localStorage.setItem('gr-state',JSON.stringify(S))}catch(e){}};
+// Changes show at once; saving runs in the background, one after another.
+function bg(p,msg){queue=queue.then(()=>api(p,true)).then(()=>{if(msg)toast(msg)}).catch(e=>{if(e.message!=='auth'){toast('Could not save. Reloading…');boot()}});saveS()}
+async function api(body,keep){
+ const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({pin},body))});
+ const j=await r.json();
+ if(!j.ok&&j.auth){try{localStorage.removeItem('gr-pin');localStorage.removeItem('gr-state')}catch(e){}S=null;login(j.error);throw new Error('auth')}
+ if(!j.ok){toast(j.error||'Something went wrong.');throw new Error(j.error)}
+ if(j.classes&&!keep){S=j;saveS()}return j;
+}
+function login(m){
+ $('#ctabs').innerHTML='';$('#refresh').hidden=$('#out').hidden=true;
+ $('#app').innerHTML=`<form class="card login" id="lf"><h2 style="font-size:28px">Teacher sign in</h2><p class="note" style="margin-top:0">Type the PIN you set in Apps Script.</p><input id="pin" type="password" autocomplete="current-password" placeholder="Teacher PIN" aria-label="Teacher PIN"><label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="rem" checked style="width:20px;height:20px;min-height:0;margin:0"> Remember on this device</label><p class="err" id="er"></p><button class="btn go" style="width:100%">Open</button></form>`;
+ $('#er').textContent=m||'';
+ $('#lf').addEventListener('submit',e=>{e.preventDefault();pin=$('#pin').value.trim();if(!pin)return;try{$('#rem').checked?localStorage.setItem('gr-pin',pin):localStorage.removeItem('gr-pin')}catch(e){}boot()});
+ $('#pin').focus();
+}
+async function boot(){
+ let cached=null;try{cached=JSON.parse(localStorage.getItem('gr-state')||'null')}catch(e){}
+ if(cached&&cached.classes&&!S){S=cached;$('#refresh').hidden=$('#out').hidden=false;fixTab();draw()}
+ else if(!S)$('#app').innerHTML='<p class="empty">Loading…</p>';
+ try{await queue;await api({a:'t_state'})}catch(e){if(e.message!=='auth')$('#app').innerHTML='<div class="card empty">Could not reach the app. Check the internet, then press Refresh.</div>';$('#refresh').hidden=false;return}
+ $('#refresh').hidden=$('#out').hidden=false;
+ fixTab();draw();
+}
+function fixTab(){const names=S.classes.map(c=>c.cls);if(!tab||(tab!=='materials'&&tab!=='addclass'&&!names.includes(tab)))tab=names[0]||'addclass'}
+const classes=()=>S.classes.slice().sort((a,b)=>(+a.grade||99)-(+b.grade||99)||String(a.cls).localeCompare(b.cls,undefined,{numeric:true}));
+function drawTabs(){
+ $('#ctabs').innerHTML=classes().map(c=>`<button class="ctab" role="tab" data-tab="${esc(c.cls)}" aria-selected="${tab===c.cls}">${esc(c.cls)}<small>${c.grade?'Grade '+esc(c.grade):'&nbsp;'}</small></button>`).join('')+`<button class="ctab" role="tab" data-tab="materials" aria-selected="${tab==='materials'}">Materials<small>${S.materials.length} reviews</small></button><button class="ctab add" role="tab" data-tab="addclass" aria-selected="${tab==='addclass'}">+ Class<small>add new</small></button>`;
+}
+function draw(){
+ drawTabs();try{localStorage.setItem('gr-tab',tab)}catch(e){}
+ if(tab==='materials')return materials();
+ if(tab==='addclass')return addClass();
+ classTab();
+}
+const base=()=>location.href.split(/[?#]/)[0].replace(/teacher\.html$/,'');
+function classTab(){
+ const c=S.classes.find(x=>x.cls===tab);if(!c){tab='addclass';return draw()}
+ const as=S.assignments.filter(a=>a.cls===c.cls).sort((a,b)=>String(b.assigned).localeCompare(String(a.assigned)));
+ const mat=id=>S.materials.find(m=>m.id===id);
+ const avail=S.materials.filter(m=>!as.some(a=>a.id===m.id)).sort((a,b)=>(a.grade==c.grade?-1:0)-(b.grade==c.grade?-1:0));
+ const link=base()+'?c='+c.key;
+ $('#app').innerHTML=`<div class="grid2"><section class="card"><h2>Class ${esc(c.cls)} link</h2><div class="link"><input readonly id="lnk" value="${esc(link)}" aria-label="Class link"><button class="btn go" id="copy">Copy</button></div><p class="note">Send this link only to class ${esc(c.cls)}. Students see only the reviews you give ${esc(c.cls)}.</p><div class="hrow" style="margin-top:12px"><button class="btn sm warn" id="newkey">Make a new link</button><button class="btn sm warn" id="delcls">Delete class</button></div><p class="note">A new link stops the old one working. Scores are kept.</p></section>
+ <section class="card"><h2>Reviews for ${esc(c.cls)}</h2>${as.length?as.map(a=>{const m=mat(a.id);if(!m)return '';return `<div class="mrow ${selM===a.id?'sel':''}"><div class="t"><b>${esc(m.title)}</b><small>${m.subject?esc(m.subject)+' · ':''}${m.grade?'Grade '+esc(m.grade)+' · ':''}${esc(m.n)} questions · ${esc(m.marks)} marks</small></div><span class="code" title="Students type this code to open the review">Code ${esc(m.code||'----')}</span><span class="state ${a.open?'o':'c'}">${a.open?'Open':'Closed'}</span><button class="btn sm" data-res="${esc(a.id)}">Results</button><button class="btn sm" data-open="${esc(a.id)}" data-v="${a.open?0:1}">${a.open?'Close':'Open'}</button><button class="btn sm warn" data-un="${esc(a.id)}">Remove</button></div>`}).join(''):'<p class="note">No reviews yet. Give this class a review below.</p>'}
+ <div class="hrow" style="margin-top:14px">${avail.length?`<select id="addm" aria-label="Choose a review" style="flex:1 1 240px">${avail.map(m=>`<option value="${esc(m.id)}">${esc(m.title)}${m.grade?' (Grade '+esc(m.grade)+')':''}</option>`).join('')}</select><button class="btn go" id="assign">Give to ${esc(c.cls)}</button>`:`<span class="note">All your reviews are already here. Upload more in the Materials tab.</span>`}</div><p class="note">Students need the class link <b>and</b> the 4-digit code to open a review. Closed reviews are hidden. Scores stay here.</p></section></div>
+ <section class="card" id="res">${selM?'<p class="empty">Loading results… (first time can take a few seconds)</p>':'<p class="empty">Press <b>Results</b> on a review to see this class\'s scores.</p>'}</section>`;
+ if(selM&&as.some(a=>a.id===selM))loadResults(c.cls,selM);else if(selM){selM=null;$('#res').innerHTML='<p class="empty">Press <b>Results</b> on a review to see this class\'s scores.</p>'}
+}
+async function loadResults(cls,id){
+ const k=cls+'|'+id;if(RC.has(k)){R=RC.get(k);drawRes()}
+ try{const j=await api({a:'t_results',cls,id});const n={cls,id,m:j.material,rows:j.rows.map(r=>Object.assign(r,{time:r.time?new Date(r.time):null,name:String(r.name||'').trim()}))};RC.set(k,n);if(selM===id&&tab===cls){R=n;drawRes()}}catch(e){}
+}
+const key=s=>s.name.toLowerCase().replace(/\s+/g,' ');
+function view(){
+ let L=R.rows.slice();
+ if(best){const m=new Map();for(const s of L){const k=key(s),o=m.get(k),tries=(o?o.tries:0)+1;if(!o||s.score>o.score||(s.score===o.score&&s.time>o.time))m.set(k,Object.assign({},s,{tries}));else o.tries=tries}L=[...m.values()]}
+ return L;
+}
+function drawRes(){
+ const box=$('#res');if(!box||!R||R.cls!==tab||R.id!==selM)return;
+ const M=R.m||{questions:[],lessons:[]},Q=M.questions||[],T=Q.reduce((s,q)=>s+(+q.m||1),0)||1,L=view();
+ const sc=L.map(s=>s.score),avg=sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:0;
+ const head=`<div class="hrow" style="margin-bottom:8px"><h2 style="margin:0">${esc(M.title||'Results')} · ${esc(R.cls)}</h2><span class="sp"></span><button class="chip" id="best" aria-pressed="${best}">${best?'Best attempt':'All attempts'}</button><button class="btn sm" id="csv">Download CSV</button></div>`;
+ if(!R.rows.length){box.innerHTML=head+'<p class="empty">No scores yet. When students finish, their scores show here.</p>';return}
+ const k=[[L.length,best?'students':'attempts'],[avg.toFixed(1),'average / '+T],[Math.round(avg/T*100)+'%','class average'],[Math.max(...sc)+' / '+Math.min(...sc),'highest / lowest'],[L.filter(s=>s.score/T<.5).length,'need help (under 50%)']];
+ const ticks=[0,.25,.5,.75,1].map(t=>`<span class="tk" style="left:calc(24px + (100% - 48px)*${t})">${Math.round(T*t)}</span>`).join('');
+ const dots=L.map((s,i)=>`<button class="dot" data-i="${i}" style="left:calc(24px + (100% - 48px)*${Math.min(1,s.score/T)});top:${24+((i%3)-1)*9}px;background:${col(s.score/T)}" title="${esc(s.name)} · ${s.score}/${T}" aria-label="${esc(s.name)} ${s.score} out of ${T}"></button>`).join('');
+ const tabs=`<div class="tabs">${[['students','Students'],['questions','Questions'],['lessons','Lessons']].map(([v,t])=>`<button class="tab" data-rtab="${v}" aria-selected="${rtab===v}">${t}</button>`).join('')}</div>`;
+ box.innerHTML=head+`<div class="kpis">${k.map(([v,l])=>`<div class="kpi"><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join('')}</div><div class="track"><div class="ln"></div>${ticks}${dots}</div>`+tabs+(rtab==='students'?students(L,T):rtab==='questions'?questions(L,M):lessons(L,M));
+ if(rtab==='students')$('#q').value=q;
+ window._view=L;
+}
+function students(L,T){
+ const f=L.filter(s=>!q||s.name.toLowerCase().includes(q.toLowerCase()));
+ f.sort((a,b)=>{const x=a[sortK],y=b[sortK];return (x>y?1:x<y?-1:0)*sortD});window._rows=f;
+ const th=(k,t,c='')=>`<th class="${c}" data-sort="${k}">${t}${sortK===k?(sortD>0?' ▲':' ▼'):''}</th>`;
+ return `<input id="q" placeholder="Search a name" aria-label="Search a name" style="width:100%;margin-bottom:10px"><div class="scroll"><table><thead><tr>${th('name','Name')}${th('score','Score','n')}${th('score','%','n hide-s')}${th('tries',best?'Tries':'Attempt','n hide-s')}${th('time','Finished','hide-s')}</tr></thead><tbody>${f.map((s,i)=>{const p=s.score/T;return `<tr class="click" tabindex="0" data-r="${i}"><td><b>${esc(s.name)}</b></td><td class="n"><span class="pill ${band(p)}">${esc(s.score)} / ${T}</span></td><td class="n hide-s">${Math.round(p*100)}%</td><td class="n hide-s">${best?s.tries:esc(s.att)}</td><td class="hide-s">${esc(fmt(s.time))}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">No student with that name.</td></tr>'}</tbody></table></div><p class="note">Tap a student to see every question.</p>`;
+}
+const ansText=q=>q.t==='mc'?[].concat(q.a).map(i=>q.o[i]).join(' / '):q.t==='num'?q.line.join(''):(q.e||'');
+function questions(L,M){
+ const Q=M.questions||[];
+ const st=Q.map((qq,k)=>{const d=L.filter(s=>s.marks[k]!==''&&s.marks[k]!=null),full=d.filter(s=>+s.marks[k]>=(+qq.m||1)).length;return{k,p:d.length?full/d.length:0}}).sort((a,b)=>a.p-b.p);
+ return `<p class="note" style="margin-top:0">Hardest first. Percent of students who got full marks.</p>${st.map(s=>{const Qq=Q[s.k];return `<div class="qrow"><b>Q${s.k+1}</b><span>${esc(Qq.q)}<small>${M.lessons&&M.lessons[Qq.l]?esc(M.lessons[Qq.l])+' · ':''}Answer: ${esc(ansText(Qq))}</small></span><div class="meter"><i style="width:${s.p*100}%;background:${col(s.p)}"></i></div><b style="text-align:right">${Math.round(s.p*100)}%</b></div>`}).join('')}`;
+}
+function lessons(L,M){
+ const ls=(M.lessons||[]).map((n,k)=>{let g=0,t=0;for(const s of L){const m=String((s.lessons||[])[k]||'').split('/');if(m.length===2){g+=+m[0];t+=+m[1]}}return{n,p:t?g/t:0,t}}).filter(x=>x.t);
+ if(!ls.length)return '<p class="empty">This review has no lessons listed.</p>';
+ return ls.map(x=>`<div class="lrow"><span>${esc(x.n)}</span><div class="meter"><i style="width:${x.p*100}%;background:${col(x.p)}"></i></div><em>${Math.round(x.p*100)}%</em></div>`).join('')+'<p class="note">Green 70% and up · Yellow 50–69% · Red under 50%. Reteach the red lessons first.</p>';
+}
+function detail(s){
+ const M=R.m||{questions:[],lessons:[]},Q=M.questions||[],T=Q.reduce((a,q)=>a+(+q.m||1),0);
+ const tries=R.rows.filter(x=>key(x)===key(s)).sort((a,b)=>a.time-b.time);
+ const d=document.createElement('div');d.className='detail';
+ d.innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-labelledby="dn"><div class="hrow"><div style="flex:1"><h2 id="dn" style="font-size:30px;margin:0"></h2><p id="dc" class="note" style="font-weight:700;margin-top:4px"></p></div><button class="btn" id="cl">Close</button></div>
+ ${(M.lessons||[]).length?`<h3 style="font-size:20px;margin-top:16px">Lessons</h3>`+(M.lessons.map((n,k)=>{const v=(s.lessons||[])[k];if(!v)return '';const m=String(v).split('/'),p=(+m[0])/(+m[1]||1);return +m[1]?`<div class="lrow"><span>${esc(n)}</span><div class="meter"><i style="width:${p*100}%;background:${col(p)}"></i></div><em>${esc(v)}</em></div>`:''}).join('')):''}
+ <h3 style="font-size:20px;margin-top:16px">Questions</h3><div class="qgrid">${Q.map((qq,k)=>{const v=s.marks[k],mm=+qq.m||1,c=v===''||v==null?'#9a8aa8':+v>=mm?'var(--ok)':+v>0?'var(--mid)':'var(--no)';return `<span class="qc" style="background:${c}" title="Q${k+1}: ${esc(qq.q)} | Answer: ${esc(ansText(qq))} | Marks: ${v===''||v==null?'not done':esc(v)+'/'+mm}">${k+1}</span>`}).join('')}</div>
+ <p class="note" style="margin:0">Green: right · Yellow: some marks · Red: wrong · Grey: not done. Hover or long-press a box to see the question.</p>
+ <div id="wa"></div><h3 style="font-size:20px;margin-top:16px">All attempts</h3><p id="tr" style="margin:.3em 0 0"></p></div>`;
+ document.body.appendChild(d);
+ d.querySelector('#dn').textContent=s.name;d.querySelector('#dc').textContent=R.cls+' · '+s.score+' / '+T+' · '+fmt(s.time);
+ const wa=d.querySelector('#wa');Object.entries(s.answers||{}).forEach(([k,v])=>{const h=document.createElement('h3');h.style.cssText='font-size:20px;margin-top:16px';h.textContent='Q'+(+k+1)+': written answer';const p=document.createElement('div');p.className='ans';p.textContent=v;wa.append(h,p)});
+ d.querySelector('#tr').textContent=tries.map(t=>'Attempt '+t.att+': '+t.score+'/'+T+' ('+fmt(t.time)+')').join(' · ');
+ const close=()=>{d.remove();document.removeEventListener('keydown',kd)};const kd=e=>{if(e.key==='Escape')close()};
+ document.addEventListener('keydown',kd);d.addEventListener('click',e=>{if(e.target===d||e.target.id==='cl')close()});d.querySelector('#cl').focus();
+}
+function csv(){
+ const M=R.m||{questions:[],lessons:[]},Q=M.questions||[],L=view();
+ const rows=[['Name','Class','Score','Out of','Percent',best?'Tries':'Attempt','Finished',...(M.lessons||[]),...Q.map((_,k)=>'Q'+(k+1)),'Written answers']];
+ const T=Q.reduce((a,q)=>a+(+q.m||1),0);
+ for(const s of L)rows.push([s.name,R.cls,s.score,T,Math.round(s.score/T*100)+'%',best?s.tries:s.att,fmt(s.time),...(M.lessons||[]).map((_,k)=>(s.lessons||[])[k]||''),...Q.map((_,k)=>s.marks[k]??''),Object.values(s.answers||{}).join(' | ')]);
+ const txt=rows.map(r=>r.map(v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+txt],{type:'text/csv'}));a.download=(M.title||'results').replace(/[^\w]+/g,'-')+'-'+R.cls+'.csv';document.body.appendChild(a);a.click();a.remove();
+}
+function materials(){
+ const cl=classes();
+ const list=S.materials.slice().sort((a,b)=>(+a.grade||99)-(+b.grade||99)||String(a.title).localeCompare(b.title));
+ $('#app').innerHTML=`<section class="card"><h2>Add a review</h2><label class="drop" id="drop" style="display:block;cursor:pointer"><b style="font-size:18px">Choose a review file (.json)</b><br><span class="note">or drag it here. Uploading a file with the same name again updates it.</span><input type="file" id="file" accept=".json,application/json" hidden></label><p class="err" id="fe"></p></section>
+ <section class="card"><h2>All reviews</h2>${list.length?list.map(m=>`<div class="mrow"><div class="t"><b>${esc(m.title)}</b><small>${m.subject?esc(m.subject)+' · ':''}${m.grade?'Grade '+esc(m.grade)+' · ':''}${esc(m.n)} questions · ${esc(m.marks)} marks</small></div><div class="chips" aria-label="Give to classes">${cl.map(c=>{const on=S.assignments.some(a=>a.cls===c.cls&&a.id===m.id);return `<button class="chip" data-tog="${esc(m.id)}" data-cls="${esc(c.cls)}" aria-pressed="${on}" title="${on?'Remove from':'Give to'} ${esc(c.cls)}">${esc(c.cls)}</button>`}).join('')||'<span class="note">Add a class first.</span>'}</div><span class="code">Code ${esc(m.code||'----')}</span><button class="btn sm" data-code="${esc(m.id)}">New code</button><button class="btn sm warn" data-delm="${esc(m.id)}">Delete</button></div>`).join(''):'<p class="note">No reviews yet. Upload your first review file above.</p>'}<p class="note">Tap a class name to give the review to that class (orange) or take it away. Give students the code when you want them to start. <b>New code</b> makes a new random code; students who used the old code must type the new one.</p></section>`;
+ const f=$('#file');f.addEventListener('change',()=>f.files[0]&&upload(f.files[0]));
+ const dr=$('#drop');dr.addEventListener('dragover',e=>e.preventDefault());dr.addEventListener('drop',e=>{e.preventDefault();const x=e.dataTransfer.files[0];if(x)upload(x)});
+}
+async function upload(file){
+ const fe=$('#fe');fe.textContent='';
+ if(file.size>3e6){fe.textContent='This file is too big.';return}
+ let m;try{m=JSON.parse(await file.text())}catch(e){fe.textContent='This is not a review file.';return}
+ if(!m||!Array.isArray(m.questions)||!m.title){fe.textContent='This is not a review file.';return}
+ fe.textContent='Uploading…';
+ try{await api({a:'t_addMaterial',material:m});toast('Added: '+m.title);draw()}catch(e){fe.textContent='Upload failed. Try again.'}
+}
+function addClass(){
+ $('#app').innerHTML=`<form class="card" id="cf" style="max-width:560px"><h2>Add a class</h2><label style="display:block;font-weight:800;margin:8px 0 6px" for="cn">Class name</label><input id="cn" maxlength="15" placeholder="e.g. 4G1" style="width:100%"><label style="display:block;font-weight:800;margin:14px 0 6px" for="cg">Grade</label><select id="cg" style="width:100%">${Array.from({length:12},(_,i)=>`<option value="${i+1}">Grade ${i+1}</option>`).join('')}</select><p class="err" id="ce"></p><button class="btn go" style="width:100%">Add class</button><p class="note">Each class gets its own secret link. You find it in the class tab.</p></form>`;
+ $('#cn').addEventListener('input',e=>{const m=e.target.value.match(/^\d+/);if(m&&+m[0]<=12)$('#cg').value=+m[0]});
+ $('#cf').addEventListener('submit',async e=>{e.preventDefault();const cls=$('#cn').value.trim().toUpperCase();if(!cls){$('#ce').textContent='Write a class name.';return}
+  const b=e.target.querySelector('.btn.go');b.disabled=true;b.textContent='Adding…';
+  try{await queue;await api({a:'t_addClass',cls,grade:$('#cg').value});tab=cls;selM=null;draw();toast('Class '+cls+' added')}catch(err){$('#ce').textContent=err.message;b.disabled=false;b.textContent='Add class'}});
+ $('#cn').focus();
+}
+const armed=new Map();
+function sure(btn,label){const k=btn.id||btn.dataset.un||btn.dataset.delm||('c'+btn.dataset.code);if(armed.get(k)&&Date.now()-armed.get(k)<4000){armed.delete(k);return true}armed.set(k,Date.now());const o=btn.textContent;btn.textContent=label||'Tap again to confirm';btn.classList.add('armed');setTimeout(()=>{if(btn.isConnected){btn.textContent=o;btn.classList.remove('armed')}},4000);return false}
+async function run(p,msg,btn){if(btn){btn.disabled=true;btn.textContent='Saving…'}try{await queue;await api(p);if(msg)toast(msg);draw()}catch(e){if(btn&&btn.isConnected){btn.disabled=false}}}
+document.addEventListener('click',async e=>{
+ const t=e.target.closest('button,th,tr.click');if(!t||t.closest('.detail')||t.closest('#lf')||t.closest('#cf'))return;
+ if(t.dataset.tab){tab=t.dataset.tab;selM=null;R=null;q='';return draw()}
+ if(t.id==='refresh'){RC.clear();t.textContent='Refreshing…';await boot();t.textContent='Refresh';if(selM)draw();return}
+ if(t.id==='out'){try{localStorage.removeItem('gr-pin');localStorage.removeItem('gr-state')}catch(e){}pin='';S=null;RC.clear();return login()}
+ if(t.id==='copy'){const i=$('#lnk');try{await navigator.clipboard.writeText(i.value);toast('Link copied')}catch(err){i.select();toast('Press Ctrl+C to copy')}return}
+ if(t.id==='newkey'){if(sure(t,'Tap again: old link stops'))run({a:'t_newKey',cls:tab},'New link made',t);return}
+ if(t.id==='delcls'){if(sure(t,'Tap again to delete '+tab)){await run({a:'t_delClass',cls:tab},'Class deleted');tab=null;boot()}return}
+ if(t.id==='assign'){const id=$('#addm').value;S.assignments.push({cls:tab,id,open:true,assigned:new Date().toISOString()});draw();return bg({a:'t_assign',cls:tab,id,on:true},'Saved: given to '+tab)}
+ if(t.dataset.open){const id=t.dataset.open,open=t.dataset.v==='1',a=S.assignments.find(x=>x.cls===tab&&x.id===id);if(a)a.open=open;draw();return bg({a:'t_open',cls:tab,id,open},open?'Saved: open for students':'Saved: closed')}
+ if(t.dataset.un){if(sure(t)){const id=t.dataset.un;if(selM===id)selM=null;S.assignments=S.assignments.filter(x=>!(x.cls===tab&&x.id===id));draw();bg({a:'t_assign',cls:tab,id,on:false},'Saved: removed')}return}
+ if(t.dataset.res){selM=t.dataset.res;rtab='students';q='';return draw()}
+ if(t.dataset.tog){const on=t.getAttribute('aria-pressed')!=='true',cls=t.dataset.cls,id=t.dataset.tog;if(on)S.assignments.push({cls,id,open:true,assigned:new Date().toISOString()});else S.assignments=S.assignments.filter(x=>!(x.cls===cls&&x.id===id));t.setAttribute('aria-pressed',on);return bg({a:'t_assign',cls,id,on},(on?'Saved: given to ':'Saved: removed from ')+cls)}
+ if(t.dataset.code){if(sure(t,'Tap again for a new code'))run({a:'t_setCode',id:t.dataset.code},'New code made',t);return}
+ if(t.dataset.delm){if(sure(t))run({a:'t_delMaterial',id:t.dataset.delm},'Review deleted',t);return}
+ if(t.id==='best'){best=!best;return drawRes()}
+ if(t.id==='csv')return csv();
+ if(t.dataset.rtab){rtab=t.dataset.rtab;return drawRes()}
+ if(t.dataset.sort){const k=t.dataset.sort;if(sortK===k)sortD*=-1;else{sortK=k;sortD=k==='name'?1:-1}return drawRes()}
+ if(t.dataset.r!=null)return detail(window._rows[+t.dataset.r]);
+ if(t.dataset.i!=null)return detail(window._view[+t.dataset.i]);
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr.click'))e.target.click()});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;const p=e.target.selectionStart;drawRes();const i=$('#q');i.focus();i.setSelectionRange(p,p)}});
+pin?boot():login();
+}
+</script>
+</body>
+</html>
