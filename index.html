@@ -97,6 +97,7 @@ textarea{width:100%;font:inherit;font-size:17px;min-height:110px;margin-top:18px
 .msg{max-width:560px;margin:30px auto;text-align:center}
 .img{display:block;max-width:100%;max-height:260px;margin:16px auto 0;border-radius:14px}
 .back{margin-bottom:14px}
+.card .vi{margin:4px 0 0;font-weight:800;font-style:italic;color:var(--ok)}.card.flip .vi{color:#7fe0d8}
 .nline{font:700 clamp(20px,2.6vw,26px)/2.2 Nunito;margin:20px 0 0}
 .nbox{width:3.6em;font:800 1em Nunito;text-align:center;padding:4px 6px;margin:0 6px;border-radius:12px;border:3px solid var(--line);background:var(--bg);color:var(--ink)}
 .nbox:focus-visible{outline:4px solid var(--main);outline-offset:2px}
@@ -295,7 +296,7 @@ function results(){
  $('#rn').textContent=who.name+' · '+C.cls+' · '+new Date().toLocaleDateString('en-GB');
 }
 function keywords(){
- $('#app').innerHTML=`<h2 style="font-size:30px;margin-bottom:6px">Key words</h2><p style="margin:0 0 18px;color:var(--soft);font-weight:700">Tap a card to see what it means.</p><div class="cards">${W.map((w,k)=>`<button class="card" data-c="${k}"><h3>${esc(w[0])}</h3><p style="color:var(--soft)">Tap to see</p></button>`).join('')}</div><div class="nav"><span></span><button class="btn go" id="gotest">Go to the test →</button></div>`;
+ $('#app').innerHTML=`<h2 style="font-size:30px;margin-bottom:6px">Key words</h2><p style="margin:0 0 18px;color:var(--soft);font-weight:700">Tap a card to see what it means.</p><div class="cards">${W.map((w,k)=>`<button class="card" data-c="${k}"><h3>${esc(w[0])}</h3>${w[2]?`<p class="vi">${esc(w[2])}</p>`:''}<p style="color:var(--soft)">Tap to see</p></button>`).join('')}</div><div class="nav"><span></span><button class="btn go" id="gotest">Go to the test →</button></div>`;
 }
 function draw(){header();st.view==='words'?keywords():test()}
 $('#t-words').onclick=()=>{st.view='words';draw()};$('#t-test').onclick=()=>{st.view='test';draw()};
@@ -313,7 +314,7 @@ $('#app').addEventListener('click',e=>{
  if(t.id==='tohome')return home();
  if(mode!=='quiz')return;
  const q=Q[st.i];
- if(t.dataset.c!=null){const w=W[t.dataset.c],f=t.classList.toggle('flip');t.innerHTML=`<h3>${esc(w[0])}</h3><p style="margin:6px 0 0;font-weight:700${f?'':';color:var(--soft)'}">${f?esc(w[1]):'Tap to see'}</p>`;return}
+ if(t.dataset.c!=null){const w=W[t.dataset.c],f=t.classList.toggle('flip');t.innerHTML=`<h3>${esc(w[0])}</h3>${w[2]?`<p class="vi">${esc(w[2])}</p>`:''}<p style="margin:6px 0 0;font-weight:700${f?'':';color:var(--soft)'}">${f?esc(w[1]):'Tap to see'}</p>`;return}
  if(t.id==='gotest'){st.view='test';return draw()}
  if(t.dataset.d!=null){st.i=+t.dataset.d;st.sel=null;return draw()}
  if(t.dataset.o!=null){st.ans[st.i]=+t.dataset.o;return draw()}
