@@ -188,7 +188,7 @@ function students(L,T){
  const th=(k,t,c='')=>`<th class="${c}" data-sort="${k}">${t}${sortK===k?(sortD>0?' ▲':' ▼'):''}</th>`;
  return `<input id="q" placeholder="Search a name" aria-label="Search a name" style="width:100%;margin-bottom:10px"><div class="scroll"><table><thead><tr>${th('name','Name')}${th('score','Score','n')}${th('score','%','n hide-s')}${th('tries',best?'Tries':'Attempt','n hide-s')}${th('time','Finished','hide-s')}</tr></thead><tbody>${f.map((s,i)=>{const p=s.score/T;return `<tr class="click" tabindex="0" data-r="${i}"><td><b>${esc(s.name)}</b></td><td class="n"><span class="pill ${band(p)}">${esc(s.score)} / ${T}</span></td><td class="n hide-s">${Math.round(p*100)}%</td><td class="n hide-s">${best?s.tries:esc(s.att)}</td><td class="hide-s">${esc(fmt(s.time))}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">No student with that name.</td></tr>'}</tbody></table></div><p class="note">Tap a student to see every question.</p>`;
 }
-const ansText=q=>q.t==='mc'?[].concat(q.a).map(i=>q.o[i]).join(' / '):(q.e||'');
+const ansText=q=>q.t==='mc'?[].concat(q.a).map(i=>q.o[i]).join(' / '):q.t==='num'?((q.sum||q.alts||q.anyOrder)?(q.e||q.line.join('')):q.line.join('')):(q.e||'');
 function questions(L,M){
  const Q=M.questions||[];
  const st=Q.map((qq,k)=>{const d=L.filter(s=>s.marks[k]!==''&&s.marks[k]!=null),full=d.filter(s=>+s.marks[k]>=(+qq.m||1)).length;return{k,p:d.length?full/d.length:0}}).sort((a,b)=>a.p-b.p);

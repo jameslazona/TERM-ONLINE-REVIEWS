@@ -238,18 +238,29 @@ function body(q){
  if(q.t==='fill')return `<div class="wbox">${q.words.map((w,k)=>`<button class="word ${st.sel===w?'sel':''}" data-w="${k}" ${d?'disabled':''}>${esc(w)}</button>`).join('')}</div>${q.s.map((s,k)=>`<p style="font-size:20px;margin:14px 0"><b>${'abcdef'[k]})</b> ${esc(s[0])}<span class="gap ${d?(a[k]===s[2]?'ok':'bad'):''}" data-g="${k}" role="button" tabindex="0">${a[k]?esc(a[k]):'&nbsp;'}</span> ${esc(s[1])}</p>`).join('')}`;
  if(q.t==='tf')return q.s.map((s,k)=>`<div class="mrow" style="display:block"><p style="margin:0 0 6px;font-weight:700">${'abcdef'[k]}) ${esc(s[0])}</p><div class="tf">${[[true,'True'],[false,'False']].map(([b,en])=>`<button class="opt ${a[k]===b?'sel':''} ${d&&b===s[1]?'ok':''} ${d&&a[k]===b&&b!==s[1]?'bad':''}" data-t="${k}" data-b="${b}" ${d?'disabled':''}>${en}</button>`).join('')}</div></div>`).join('');
  if(q.t==='pick')return `<div class="picks">${q.items.map((it,k)=>`<button class="pick ${a[k]?'sel':''} ${d&&it[1]?'ok':''} ${d&&a[k]&&!it[1]?'bad':''}" data-p="${k}" ${d?'disabled':''} aria-pressed="${!!a[k]}">${pic(it[0])}<span>${esc(it[2]||it[0])}</span></button>`).join('')}</div>`;
- if(q.t==='num'){let n=0;return `<p class="nline">${q.line.map(x=>{if(typeof x==='number'){const k=n++,v=a[k]??'';return `<input class="nbox ${d?(+v===x?'ok':'bad'):''}" data-n="${k}" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="Answer box ${k+1}" value="${esc(v)}" ${d?'disabled':''}>`}return esc(x)}).join('')}</p>`}
+ if(q.t==='num'){let n=0;return `<p class="nline">${q.line.map(x=>{if(typeof x==='number'){const k=n++,v=a[k]??'';return `<input class="nbox ${d?((q.sum||q.alts||q.anyOrder)?(st.got[st.i]===q.m?'ok':'bad'):(+v===x?'ok':'bad')):''}" data-n="${k}" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="Answer box ${k+1}" value="${esc(v)}" ${d?'disabled':''}>`}return esc(x)}).join('')}</p>`}
  if(q.t==='short')return `<textarea id="sa" maxlength="300" placeholder="Write here…" ${d?'disabled':''}></textarea>`;
  return '';
+}
+function numScore(q,a){
+ const want=q.line.filter(x=>typeof x==='number'),n=want.length,got=want.map((_,k)=>{const v=String((a||{})[k]??'').trim();return v===''?NaN:+v});
+ if(q.sum){let ok=0;const pairs=[];for(let k=0;k+1<n;k+=2){const p=[got[k],got[k+1]];if(p[0]+p[1]===q.sum&&!pairs.some(x=>Math.min(...x)===Math.min(...p)&&Math.max(...x)===Math.max(...p)))ok++;pairs.push(p)}return ok===n/2?q.m:0}
+ if(q.alts&&[want,...q.alts].some(w=>w.every((x,k)=>got[k]===x)))return q.m;
+ const any=q.anyOrder||[];
+ const right=k=>{if(!any.includes(k))return got[k]===want[k];const pool=any.map(i=>want[i]).sort(),mine=any.map(i=>got[i]).sort();return JSON.stringify(pool)===JSON.stringify(mine)};
+ const groups=q.groups||(q.each?want.map((_,k)=>[k]):null);
+ if(groups&&groups.every(g=>g.length===1)&&any.length){const pool=any.map(i=>want[i]);let hit=0;any.forEach(i=>{const j=pool.indexOf(got[i]);if(j>=0){pool.splice(j,1);hit++}});const rest=groups.filter(g=>!any.includes(g[0])&&got[g[0]]===want[g[0]]).length;return Math.min(q.m,hit+rest)}
+ if(groups)return Math.min(q.m,groups.filter(g=>g.every(right)).length);
+ return want.every((_,k)=>right(k))?q.m:0;
 }
 function check(q){
  const a=st.ans[st.i];
  if(q.t==='mc')return [].concat(q.a).includes(a)?q.m:0;
- if(q.t==='match'){const n=q.items.filter((it,k)=>a&&a[k]===it[1]).length;return q.all?(n===q.items.length?q.m:0):n}
+ if(q.t==='match'){const n=q.items.filter((it,k)=>a&&a[k]===it[1]).length;if(q.all)return n===q.items.length?q.m:0;if(q.m<q.items.length)return n===q.items.length?q.m:(n>0?Math.min(1,q.m):0);return n}
  if(q.t==='fill')return q.s.filter((s,k)=>a&&a[k]===s[2]).length;
  if(q.t==='tf')return q.s.filter((s,k)=>a&&a[k]===s[1]).length;
  if(q.t==='pick')return q.items.every((it,k)=>!!(a&&a[k])===!!it[1])?q.m:0;
- if(q.t==='num'){const want=q.line.filter(x=>typeof x==='number');const ok=want.filter((x,k)=>a&&String(a[k]).trim()!==''&&+String(a[k]).trim()===x).length;return q.each?ok:(ok===want.length?q.m:0)}
+ if(q.t==='num')return numScore(q,a);
  if(q.t==='short'){let re;try{re=new RegExp(q.accept||'.^','i')}catch(e){re=/.^/}return re.test(a||'')?q.m:0}
  return 0;
 }
