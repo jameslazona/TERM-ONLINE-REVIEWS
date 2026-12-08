@@ -226,18 +226,34 @@ function csv(){
 function materials(){
  const cl=classes();
  const list=S.materials.slice().sort((a,b)=>(+a.grade||99)-(+b.grade||99)||String(a.title).localeCompare(b.title));
- $('#app').innerHTML=`<section class="card"><h2>Add a review</h2><label class="drop" id="drop" style="display:block;cursor:pointer"><b style="font-size:18px">Choose a review file (.json)</b><br><span class="note">or drag it here. Uploading a file with the same name again updates it.</span><input type="file" id="file" accept=".json,application/json" hidden></label><p class="err" id="fe"></p></section>
+ $('#app').innerHTML=`<section class="card"><h2>Add a review</h2><label class="drop" id="drop" style="display:block;cursor:pointer"><b style="font-size:18px">Choose review files (.json)</b><br><span class="note">You can pick many files at once, or drag them all here. Uploading a review again updates it.</span><input type="file" id="file" accept=".json,application/json" multiple hidden></label><p class="err" id="fe"></p><div id="ulist"></div></section>
  <section class="card"><h2>All reviews</h2>${list.length?list.map(m=>`<div class="mrow"><div class="t"><b>${esc(m.title)}</b><small>${m.subject?esc(m.subject)+' · ':''}${m.grade?'Grade '+esc(m.grade)+' · ':''}${esc(m.n)} questions · ${esc(m.marks)} marks</small></div><div class="chips" aria-label="Give to classes">${cl.map(c=>{const on=S.assignments.some(a=>a.cls===c.cls&&a.id===m.id);return `<button class="chip" data-tog="${esc(m.id)}" data-cls="${esc(c.cls)}" aria-pressed="${on}" title="${on?'Remove from':'Give to'} ${esc(c.cls)}">${esc(c.cls)}</button>`}).join('')||'<span class="note">Add a class first.</span>'}</div><span class="code">Code ${esc(m.code||'----')}</span><button class="btn sm" data-code="${esc(m.id)}">New code</button><button class="btn sm warn" data-delm="${esc(m.id)}">Delete</button></div>`).join(''):'<p class="note">No reviews yet. Upload your first review file above.</p>'}<p class="note">Tap a class name to give the review to that class (orange) or take it away. Give students the code when you want them to start. <b>New code</b> makes a new random code; students who used the old code must type the new one.</p></section>`;
- const f=$('#file');f.addEventListener('change',()=>f.files[0]&&upload(f.files[0]));
- const dr=$('#drop');dr.addEventListener('dragover',e=>e.preventDefault());dr.addEventListener('drop',e=>{e.preventDefault();const x=e.dataTransfer.files[0];if(x)upload(x)});
+ const f=$('#file');f.addEventListener('change',()=>{if(f.files.length)uploadAll([...f.files])});
+ const dr=$('#drop');dr.addEventListener('dragover',e=>e.preventDefault());dr.addEventListener('drop',e=>{e.preventDefault();const x=[...e.dataTransfer.files];if(x.length)uploadAll(x)});
 }
-async function upload(file){
- const fe=$('#fe');fe.textContent='';
- if(file.size>3e6){fe.textContent='This file is too big.';return}
- let m;try{m=JSON.parse(await file.text())}catch(e){fe.textContent='This is not a review file.';return}
- if(!m||!Array.isArray(m.questions)||!m.title){fe.textContent='This is not a review file.';return}
- fe.textContent='Uploading…';
- try{await api({a:'t_addMaterial',material:m});toast('Added: '+m.title);draw()}catch(e){fe.textContent='Upload failed. Try again.'}
+async function readReview(file){
+ if(file.size>3e6)throw new Error('too big');
+ let m;try{m=JSON.parse(await file.text())}catch(e){throw new Error('not a review file')}
+ if(!m||!Array.isArray(m.questions)||!m.title)throw new Error('not a review file');
+ return m;
+}
+async function uploadAll(files){
+ const fe=$('#fe'),ul=$('#ulist');fe.textContent='';
+ files=files.filter(f=>/\.json$/i.test(f.name)||f.type==='application/json');
+ if(!files.length){fe.textContent='Choose .json review files.';return}
+ const row=(f,i)=>`<div class="mrow" id="u${i}"><div class="t"><b>${esc(f.name)}</b><small id="us${i}">Waiting…</small></div></div>`;
+ ul.innerHTML=`<p class="note" id="uhead">Uploading 0 of ${files.length}…</p>`+files.map(row).join('');
+ const set=(i,t,c)=>{const e=$('#us'+i);if(e){e.textContent=t;e.style.color=c||''}};
+ let ok=0,bad=0;
+ for(let i=0;i<files.length;i++){
+  set(i,'Uploading…');
+  try{const m=await readReview(files[i]);await api({a:'t_addMaterial',material:m});ok++;set(i,'✓ Added: '+m.title,'var(--ok,#0a7d55)')}
+  catch(e){bad++;set(i,'✗ '+(e.message==='too big'?'This file is too big.':e.message==='not a review file'?'This is not a review file.':'Upload failed. Try again.'),'var(--bad,#c0392b)')}
+  const h=$('#uhead');if(h)h.textContent=`Uploading ${i+1} of ${files.length}…`;
+ }
+ toast(`${ok} review${ok===1?'':'s'} added`+(bad?`, ${bad} not added`:''));
+ const keep=ul.innerHTML;draw();
+ const ul2=$('#ulist');if(ul2){ul2.innerHTML=keep;const h=$('#uhead');if(h)h.textContent=`Done: ${ok} added`+(bad?`, ${bad} not added (see red lines).`:'.')}
 }
 function addClass(){
  $('#app').innerHTML=`<form class="card" id="cf" style="max-width:560px"><h2>Add a class</h2><label style="display:block;font-weight:800;margin:8px 0 6px" for="cn">Class name</label><input id="cn" maxlength="15" placeholder="e.g. 4G1" style="width:100%"><label style="display:block;font-weight:800;margin:14px 0 6px" for="cg">Grade</label><select id="cg" style="width:100%">${Array.from({length:12},(_,i)=>`<option value="${i+1}">Grade ${i+1}</option>`).join('')}</select><p class="err" id="ce"></p><button class="btn go" style="width:100%">Add class</button><p class="note">Each class gets its own secret link. You find it in the class tab.</p></form>`;
