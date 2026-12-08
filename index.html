@@ -97,6 +97,7 @@ textarea{width:100%;font:inherit;font-size:17px;min-height:110px;margin-top:18px
 .msg{max-width:560px;margin:30px auto;text-align:center}
 .img{display:block;max-width:100%;max-height:260px;margin:16px auto 0;border-radius:14px}
 .back{margin-bottom:14px}
+.tvi{display:block;margin-top:4px;font-weight:700;font-style:italic;color:var(--ok);font-size:.88em}h2 .tvi{font-size:.7em}
 .card .vi{margin:4px 0 0;font-weight:800;font-style:italic;color:var(--ok)}.card.flip .vi{color:#7fe0d8}
 .nline{font:700 clamp(20px,2.6vw,26px)/2.2 Nunito;margin:20px 0 0}
 .nbox{width:3.6em;font:800 1em Nunito;text-align:center;padding:4px 6px;margin:0 6px;border-radius:12px;border:3px solid var(--line);background:var(--bg);color:var(--ink)}
@@ -230,13 +231,13 @@ function startQuiz(){
  st=fresh();mode='quiz';draw();
 }
 const opt=(q,k,o)=>{const d=st.done[st.i],a=st.ans[st.i],ok=[].concat(q.a).includes(k);let c='opt'+(a===k?' sel':'');if(d&&ok)c+=' ok';else if(d&&a===k)c+=' bad';
- return `<button class="${c}" data-o="${k}" ${d?'disabled':''}><b>${'ABCDEF'[k]}</b>${q.pics?pic(q.pics[k]):''}<span>${esc(o)}</span></button>`};
+ return `<button class="${c}" data-o="${k}" ${d?'disabled':''}><b>${'ABCDEF'[k]}</b>${q.pics?pic(q.pics[k]):''}<span>${esc(o)}${q.ov&&q.ov[k]?`<i class="tvi">${esc(q.ov[k])}</i>`:''}</span></button>`};
 function body(q){
  const d=st.done[st.i],a=st.ans[st.i]||{};
  if(q.t==='mc')return `<div class="opts ${q.pics?'pics':''}">${q.o.map((o,k)=>opt(q,k,o)).join('')}</div>`;
  if(q.t==='match')return q.items.map((it,k)=>{const p=pic(it[0]);return `<div class="mrow">${p}<span style="width:${p?'90px':'150px'}">${esc(it[2]||it[0])}</span><select data-m="${k}" class="${d?(a[k]===it[1]?'ok':'bad'):''}" ${d?'disabled':''} aria-label="${esc(it[2]||it[0])}"><option value="">Choose…</option>${q.verbs.map(v=>`<option ${a[k]===v?'selected':''}>${esc(v)}</option>`).join('')}</select></div>`}).join('');
  if(q.t==='fill')return `<div class="wbox">${q.words.map((w,k)=>`<button class="word ${st.sel===w?'sel':''}" data-w="${k}" ${d?'disabled':''}>${esc(w)}</button>`).join('')}</div>${q.s.map((s,k)=>`<p style="font-size:20px;margin:14px 0"><b>${'abcdef'[k]})</b> ${esc(s[0])}<span class="gap ${d?(a[k]===s[2]?'ok':'bad'):''}" data-g="${k}" role="button" tabindex="0">${a[k]?esc(a[k]):'&nbsp;'}</span> ${esc(s[1])}</p>`).join('')}`;
- if(q.t==='tf')return q.s.map((s,k)=>`<div class="mrow" style="display:block"><p style="margin:0 0 6px;font-weight:700">${'abcdef'[k]}) ${esc(s[0])}</p><div class="tf">${[[true,'True'],[false,'False']].map(([b,en])=>`<button class="opt ${a[k]===b?'sel':''} ${d&&b===s[1]?'ok':''} ${d&&a[k]===b&&b!==s[1]?'bad':''}" data-t="${k}" data-b="${b}" ${d?'disabled':''}>${en}</button>`).join('')}</div></div>`).join('');
+ if(q.t==='tf')return q.s.map((s,k)=>`<div class="mrow" style="display:block"><p style="margin:0 0 6px;font-weight:700">${'abcdef'[k]}) ${esc(s[0])}${s[2]?`<i class="tvi">${esc(s[2])}</i>`:''}</p><div class="tf">${[[true,'True'],[false,'False']].map(([b,en])=>`<button class="opt ${a[k]===b?'sel':''} ${d&&b===s[1]?'ok':''} ${d&&a[k]===b&&b!==s[1]?'bad':''}" data-t="${k}" data-b="${b}" ${d?'disabled':''}>${en}</button>`).join('')}</div></div>`).join('');
  if(q.t==='pick')return `<div class="picks">${q.items.map((it,k)=>`<button class="pick ${a[k]?'sel':''} ${d&&it[1]?'ok':''} ${d&&a[k]&&!it[1]?'bad':''}" data-p="${k}" ${d?'disabled':''} aria-pressed="${!!a[k]}">${pic(it[0])}<span>${esc(it[2]||it[0])}</span></button>`).join('')}</div>`;
  if(q.t==='num'){let n=0;return `<p class="nline">${q.line.map(x=>{if(typeof x==='number'){const k=n++,v=a[k]??'';return `<input class="nbox ${d?((q.sum||q.alts||q.anyOrder)?(st.got[st.i]===q.m?'ok':'bad'):(+v===x?'ok':'bad')):''}" data-n="${k}" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="Answer box ${k+1}" value="${esc(v)}" ${d?'disabled':''}>`}return esc(x)}).join('')}</p>`}
  if(q.t==='short')return `<textarea id="sa" maxlength="300" placeholder="Write here…" ${d?'disabled':''}></textarea>`;
@@ -271,9 +272,9 @@ function test(){
  const q=Q[st.i],d=st.done[st.i],g=st.got[st.i];
  const dots=Q.map((x,k)=>`<button class="dot ${k===st.i?'on':''} ${st.done[k]?(st.got[k]===x.m?'r':'w'):''}" data-d="${k}" aria-label="Question ${k+1}">${k+1}</button>`).join('');
  let fb='';
- if(d){const full=g===q.m;fb=`<div class="fb ${full?'ok':'bad'}"><strong>${full?'Well done!':(g>0?`Good try: ${g} of ${q.m} marks`:'Not this time')}</strong>${q.e?'<br>'+esc(q.e):''}</div>`}
+ if(d){const full=g===q.m;fb=`<div class="fb ${full?'ok':'bad'}"><strong>${full?'Well done!':(g>0?`Good try: ${g} of ${q.m} marks`:'Not this time')}</strong>${q.e?'<br>'+esc(q.e):''}${q.ev?`<i class="tvi">${esc(q.ev)}</i>`:''}</div>`}
  const left=Q.length-Object.keys(st.done).length;
- $('#app').innerHTML=`<div class="dots">${dots}</div><article class="qcard"><div class="meta"><span>Question ${st.i+1} of ${Q.length}</span>${L[q.l]!=null?`<span>${esc(L[q.l])}</span>`:''}<span>${q.m} mark${q.m>1?'s':''}</span></div><h2>${esc(q.q)}</h2>${q.img?pic(q.img).replace('class="ill"','class="img"'):''}${body(q)}${fb}<div class="nav"><button class="btn" id="prev" ${st.i?'':'disabled'}>← Back</button>${d?`<button class="btn go" id="next">${st.i<Q.length-1?'Next →':(left?`Finish (${left} not done)`:'See my score →')}</button>`:`<button class="btn go" id="chk" ${ready(q)?'':'disabled'}>Check</button>`}</div></article>`;
+ $('#app').innerHTML=`<div class="dots">${dots}</div><article class="qcard"><div class="meta"><span>Question ${st.i+1} of ${Q.length}</span>${L[q.l]!=null?`<span>${esc(L[q.l])}</span>`:''}<span>${q.m} mark${q.m>1?'s':''}</span></div><h2>${esc(q.q)}${q.qv?`<i class="tvi">${esc(q.qv)}</i>`:''}</h2>${q.img?pic(q.img).replace('class="ill"','class="img"'):''}${body(q)}${fb}<div class="nav"><button class="btn" id="prev" ${st.i?'':'disabled'}>← Back</button>${d?`<button class="btn go" id="next">${st.i<Q.length-1?'Next →':(left?`Finish (${left} not done)`:'See my score →')}</button>`:`<button class="btn go" id="chk" ${ready(q)?'':'disabled'}>Check</button>`}</div></article>`;
  if(q.t==='short'&&st.ans[st.i])$('#sa').value=st.ans[st.i];
  if(q.t==='num'&&!d){const b=[...document.querySelectorAll('.nbox')].find(x=>!x.value);if(b)b.focus()}
 }
